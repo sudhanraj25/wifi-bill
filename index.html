@@ -1,330 +1,124 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#3b3fd8">
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WiFi Bill</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#f3f5fb;--card:#ffffff;--card2:#f8fafc;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;
-  --brand1:#4f46e5;--brand2:#2563eb;--brand3:#0ea5e9;
-  --green:#16a34a;--greenBg:rgba(22,163,74,.09);--red:#dc2626;--redBg:rgba(220,38,38,.07);--amber:#d97706;
-  --shadow:0 1px 2px rgba(15,23,42,.05),0 6px 20px rgba(15,23,42,.06);
-}
-[data-theme="dark"]{
-  --bg:#0b1020;--card:#121a2e;--card2:#0f172a;--text:#e5e7eb;--muted:#94a3b8;--line:#1e293b;
-  --greenBg:rgba(34,197,94,.12);--redBg:rgba(248,113,113,.10);--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif}
-button{font-family:inherit}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#f2f4f7;color:#1d2939}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600;cursor:pointer}
+input,textarea,select{width:100%;padding:11px;border:1px solid #d0d5dd;border-radius:10px;font-size:15px;background:#fff}
+.dark{background:#1d2939;color:#fff}.blue{background:#1d4ed8;color:#fff}
 .hidden{display:none!important}
-svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:var(--card2);color:var(--text);font-family:inherit;outline:none;transition:border .15s,box-shadow .15s}
-input:focus,select:focus,textarea:focus{border-color:var(--brand2);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
-label.f{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-4px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:12px;padding:11px 16px;font-size:14.5px;font-weight:600;cursor:pointer;transition:transform .08s,filter .15s,opacity .15s}
-.btn:active{transform:scale(.97)}.btn:disabled{opacity:.6}
-.primary{background:linear-gradient(135deg,var(--brand1),var(--brand2));color:#fff;box-shadow:0 4px 14px rgba(59,63,216,.35)}
-.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
-.success{background:var(--green);color:#fff}.danger{background:var(--red);color:#fff}
-.wa{background:#25d366;color:#fff}
-
-/* loading + login */
-#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,var(--brand1),var(--brand2) 55%,var(--brand3))}
-.spin{width:38px;height:38px;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-#loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
-  background:radial-gradient(1200px 600px at 10% -10%,rgba(255,255,255,.18),transparent 60%),linear-gradient(140deg,var(--brand1),var(--brand2) 55%,var(--brand3))}
-.lcard{width:100%;max-width:380px;background:var(--card);border-radius:22px;padding:30px 24px;box-shadow:0 30px 60px rgba(15,23,42,.35);display:grid;gap:14px;animation:up .4s ease}
-@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.logo{width:62px;height:62px;border-radius:18px;margin:0 auto;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand1),var(--brand3));box-shadow:0 10px 24px rgba(59,63,216,.4)}
-.logo svg{width:32px;height:32px;stroke:#fff}
-.lcard h1{margin:4px 0 0;text-align:center;font-size:23px;font-weight:800}
-.lcard p{margin:-6px 0 6px;text-align:center;color:var(--muted);font-size:14px}
-.pw{position:relative}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);padding:8px;cursor:pointer}
-.err{color:var(--red);font-size:13.5px;text-align:center;min-height:18px}
-
-/* header */
-header{position:sticky;top:0;z-index:20;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 18px;
-  background:linear-gradient(140deg,var(--brand1),var(--brand2) 60%,var(--brand3));box-shadow:0 8px 24px rgba(37,99,235,.25);border-radius:0 0 22px 22px}
-.hwrap{max-width:720px;margin:auto}
-.hrow{display:flex;align-items:center;gap:8px}
-.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;flex:1}
-.brand svg{width:22px;height:22px;stroke:#fff}
-.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:600}
-.ibtn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:11px;width:36px;height:36px;display:grid;place-items:center;cursor:pointer}
-.hero{display:flex;align-items:center;gap:16px;margin-top:16px}
-.ring{position:relative;width:86px;height:86px;flex-shrink:0}
-.ring svg{width:86px;height:86px;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:9}
-.ring .bgc{stroke:rgba(255,255,255,.22)}.ring .fgc{stroke:#4ade80;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
-.ring .pct{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:18px}
-.htxt h2{margin:0;font-size:21px;font-weight:800;letter-spacing:-.3px}
-.htxt .amt{opacity:.92;font-size:14px;margin-top:3px}
-.htxt .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
-.due.ok{background:rgba(74,222,128,.22)}.due.warn{background:rgba(251,191,36,.28)}.due.late{background:rgba(248,113,113,.35)}
-
+/* login */
+#loginView{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#1d4ed8}
+.card{background:#fff;border-radius:16px;padding:26px 22px;width:90%;max-width:360px;display:grid;gap:12px}
+.card h1{margin:0 0 6px;font-size:22px;text-align:center}
+.err{color:#b42318;font-size:14px;text-align:center;min-height:18px}
 /* main */
-main{max-width:720px;margin:auto;padding:14px 14px 100px}
-.toolbar{display:flex;gap:8px;align-items:center}
-.search{position:relative;flex:1}
-.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
-.search input{padding-left:38px;background:var(--card)}
-.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;margin:10px 0}
-.seg button{flex:1;border:0;background:none;color:var(--muted);padding:8px 6px;border-radius:9px;font-weight:600;font-size:13.5px;cursor:pointer}
-.seg button.on{background:linear-gradient(135deg,var(--brand1),var(--brand2));color:#fff}
-.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
-.act{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
-.act .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff}
-.act:active{transform:scale(.97)}
+header{background:#1d4ed8;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.top a{color:#fff;font-weight:600;cursor:pointer;text-decoration:underline}
+h1.t{margin:6px 0 0;font-size:20px}.sub{opacity:.9;font-size:14px;margin-top:2px}
+.bar{height:8px;background:rgba(255,255,255,.3);border-radius:4px;margin-top:10px;overflow:hidden}
+.bar div{height:100%;background:#4ade80;width:0;transition:width .4s}
+.stats{display:flex;gap:14px;font-size:13px;margin-top:8px;flex-wrap:wrap}
+main{max-width:640px;margin:auto;padding:12px}
+.actions{display:flex;gap:8px;margin-bottom:10px}
+.wa{background:#25d366;color:#fff;flex:1}.copy{background:#fff;color:#1d4ed8;border:1px solid #c7d2fe}
+#search{margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;margin-bottom:8px;border-left:6px solid}
+.unpaid{background:#fef2f2;border-color:#dc2626}.paid{background:#f0fdf4;border-color:#16a34a}
+.no{width:26px;color:#667085;font-size:13px}.nm{flex:1}.nm b{display:block;font-size:16px}
+.nm small{color:#667085}.tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:20px;background:#16a34a;color:#fff}
+.pay{background:#dc2626;color:#fff;padding:9px 12px;font-size:14px}
+.green{background:#16a34a;color:#fff;padding:9px 12px;font-size:14px}
+.undo{background:#fff;color:#b42318;border:1px solid #fda29b;padding:8px 10px;font-size:13px}
+.panel{background:#fff;border-radius:12px;padding:14px;margin-top:18px;display:grid;gap:8px}
+.panel h3{margin:0 0 2px;font-size:16px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:9}
+.box{background:#fff;border-radius:14px;padding:20px;width:88%;max-width:360px;text-align:center}
+.box p{font-size:17px}.box .btn{margin:4px}
+.ok{background:#16a34a;color:#fff}.cancel{background:#e4e7ec}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2939;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:10}
+#loading{display:flex;align-items:center;justify-content:center;min-height:100vh;color:#fff;background:#1d4ed8;font-size:18px}
+</style></head><body>
 
-.list{display:grid;gap:9px}
-.row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);border:1px solid var(--line);position:relative;overflow:hidden;animation:fade .25s ease}
-@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-.row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px}
-.row.paid{background:linear-gradient(90deg,var(--greenBg),transparent 70%),var(--card)}.row.paid::before{background:var(--green)}
-.row.unpaid{background:linear-gradient(90deg,var(--redBg),transparent 70%),var(--card)}.row.unpaid::before{background:var(--red)}
-.av{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex-shrink:0}
-.nm{flex:1;min-width:0}
-.nm b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nm small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px}
-.b-paid{background:var(--green);color:#fff}.b-ver{background:#0e7a3a;color:#fff}.b-un{background:var(--redBg);color:var(--red);border:1px solid rgba(220,38,38,.25)}
-.rbtns{display:flex;gap:6px;flex-shrink:0}
-.sm{padding:8px 11px;font-size:13px;border-radius:10px}
-.markp{background:var(--card);color:var(--green);border:1.5px solid var(--green)}
-.empty{text-align:center;color:var(--muted);padding:40px 10px}
+<div id="loading">Loading…</div>
 
-/* panels */
-.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);display:grid;gap:10px;margin-bottom:12px}
-.panel h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
-.panel .hint{color:var(--muted);font-size:13px;margin-top:-4px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.hcard{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card2)}
-.hcard .top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
-.hcard small{color:var(--muted)}
-.minibar{height:6px;border-radius:4px;background:var(--line);margin:8px 0 4px;overflow:hidden}.minibar div{height:100%;background:var(--green)}
-.log{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
-.log:last-child{border:0}.log .dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex-shrink:0}
-.log small{color:var(--muted);display:block;font-size:12px;margin-top:2px}
-
-/* bottom nav */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center;box-shadow:0 -6px 20px rgba(15,23,42,.06)}
-nav .in{display:flex;width:100%;max-width:720px}
-nav button{flex:1;background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;padding:6px;cursor:pointer;border-radius:12px}
-nav button.on{color:var(--brand2);background:rgba(37,99,235,.08)}
-nav svg.i{width:22px;height:22px}
-
-/* modal + toast */
-.modal{position:fixed;inset:0;z-index:50;background:rgba(2,6,23,.55);backdrop-filter:blur(3px);display:none;align-items:flex-end;justify-content:center}
-.modal.show{display:flex}
-.sheet{background:var(--card);width:100%;max-width:440px;border-radius:24px 24px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));animation:sh .25s ease;display:grid;gap:12px}
-@media(min-width:600px){.modal{align-items:center}.sheet{border-radius:22px}}
-@keyframes sh{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-.sheet h3{margin:0;font-size:18px}.sheet p{margin:0;color:var(--muted);font-size:14.5px}
-.methods{display:flex;flex-wrap:wrap;gap:8px}
-.methods button{border:1px solid var(--line);background:var(--card2);color:var(--text);padding:9px 13px;border-radius:999px;font-weight:600;font-size:13.5px;cursor:pointer}
-.methods button.on{background:var(--brand2);border-color:var(--brand2);color:#fff}
-.sbtns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:4px}
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;z-index:60;background:#0f172a;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;font-weight:500;transition:.25s;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:90%}
-#toast.show{opacity:1;transform:translateX(-50%)}
-#confetti{position:fixed;inset:0;pointer-events:none;z-index:70}
-</style>
-</head>
-<body>
-
-<!-- icon sprite -->
-<svg width="0" height="0" style="position:absolute">
-  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></symbol>
-  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
-  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
-  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
-  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></symbol>
-  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
-  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
-  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
-  <symbol id="i-dcheck" viewBox="0 0 24 24"><polyline points="18 7 9.5 15.5 6 12"/><polyline points="22 7 13.5 15.5 12.5 14.5"/></symbol>
-  <symbol id="i-undo" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
-  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
-  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></symbol>
-  <symbol id="i-act" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
-  <symbol id="i-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
-  <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
-  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
-  <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
-  <symbol id="i-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
-</svg>
-
-<div id="loading"><div class="spin"></div></div>
-
-<!-- ============ LOGIN ============ -->
+<!-- LOGIN -->
 <div id="loginView" class="hidden">
-  <form class="lcard" id="loginForm">
-    <div class="logo"><svg class="i"><use href="#i-wifi"/></svg></div>
-    <h1>WiFi Bill</h1>
-    <p>Sign in to see and update your payment</p>
+  <form class="card" id="loginForm">
+    <h1>📶 WiFi Bill</h1>
     <input id="u" placeholder="Username" autocomplete="username" autocapitalize="none" required>
-    <div class="pw">
-      <input id="p" type="password" placeholder="Password" autocomplete="current-password" required>
-      <button type="button" id="peek" aria-label="Show password"><svg class="i"><use href="#i-eye"/></svg></button>
-    </div>
-    <button class="btn primary" id="loginBtn" style="padding:13px">Sign in</button>
+    <input id="p" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button class="btn blue" id="loginBtn">Login</button>
     <div class="err" id="err"></div>
   </form>
 </div>
 
-<!-- ============ APP ============ -->
+<!-- MAIN -->
 <div id="mainView" class="hidden">
   <header>
-    <div class="hwrap">
-      <div class="hrow">
-        <div class="brand"><svg class="i"><use href="#i-wifi"/></svg>WiFi Bill</div>
-        <span class="chip" id="who"></span>
-        <button class="ibtn" id="themeBtn" aria-label="Theme"><svg class="i"><use href="#i-moon"/></svg></button>
-        <button class="ibtn" id="logout" aria-label="Logout"><svg class="i"><use href="#i-out"/></svg></button>
-      </div>
-      <div class="hero">
-        <div class="ring">
-          <svg viewBox="0 0 86 86"><circle class="bgc" cx="43" cy="43" r="37"/><circle class="fgc" id="ringFg" cx="43" cy="43" r="37" stroke-dasharray="232.5" stroke-dashoffset="232.5"/></svg>
-          <div class="pct" id="pct">0%</div>
-        </div>
-        <div class="htxt">
-          <h2 id="month">—</h2>
-          <div class="amt"><b id="amt">—</b> OMR per person</div>
-          <div class="chips">
-            <span class="chip">✅ <span id="sPaid">0</span> paid</span>
-            <span class="chip">⏳ <span id="sPend">0</span> pending</span>
-            <span class="chip due hidden" id="dueChip"></span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div class="top"><span id="who"></span><a id="logout">Logout</a></div>
+    <h1 class="t">📶 WiFi Bill – <span id="month"></span></h1>
+    <div class="sub"><span id="amt"></span> OMR per person</div>
+    <div class="bar"><div id="prog"></div></div>
+    <div class="stats"><span id="sPaid"></span><span id="sPend"></span></div>
   </header>
-
   <main>
-    <!-- BILL TAB -->
-    <section id="tab-bill">
-      <div class="actions adminOnly">
-        <div class="act" id="shareBtn"><span class="ic" style="background:#25d366"><svg class="i"><use href="#i-share"/></svg></span>Share status</div>
-        <div class="act" id="remindBtn"><span class="ic" style="background:#f59e0b"><svg class="i"><use href="#i-bell"/></svg></span>Reminder</div>
-        <div class="act" id="copyBtn"><span class="ic" style="background:#6366f1"><svg class="i"><use href="#i-copy"/></svg></span>Copy</div>
-        <div class="act" id="csvBtn"><span class="ic" style="background:#0ea5e9"><svg class="i"><use href="#i-dl"/></svg></span>Export</div>
-      </div>
-      <div class="toolbar" style="margin-top:6px">
-        <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="search" placeholder="Search name"></div>
-      </div>
-      <div class="seg" id="filter">
-        <button data-f="all" class="on">All</button>
-        <button data-f="unpaid">Unpaid</button>
-        <button data-f="paid">Paid</button>
-      </div>
-      <div class="list" id="list"></div>
-    </section>
-
-    <!-- HISTORY TAB -->
-    <section id="tab-history" class="hidden">
-      <div class="panel"><h3><svg class="i"><use href="#i-hist"/></svg>Past months</h3><div id="histList" style="display:grid;gap:10px"></div></div>
-    </section>
-
-    <!-- ACTIVITY TAB -->
-    <section id="tab-activity" class="hidden">
-      <div class="panel"><h3><svg class="i"><use href="#i-act"/></svg>Recent activity</h3><div id="logList"></div></div>
-    </section>
-
-    <!-- SETTINGS TAB -->
-    <section id="tab-settings" class="hidden">
-      <div class="panel">
-        <h3><svg class="i"><use href="#i-cal"/></svg>This month</h3>
-        <label class="f">Month</label><input id="sMonth">
-        <div class="grid2">
-          <div style="display:grid;gap:10px"><label class="f">Amount (OMR)</label><input id="sAmt" inputmode="decimal"></div>
-          <div style="display:grid;gap:10px"><label class="f">Due date</label><input id="sDue" type="date"></div>
-        </div>
-        <button class="btn primary" id="saveBillBtn">Save</button>
-      </div>
-      <div class="panel">
-        <h3><svg class="i"><use href="#i-refresh"/></svg>Start new month</h3>
-        <div class="hint">Saves this month to History and sets everyone to unpaid.</div>
-        <label class="f">New month</label><input id="nMonth">
-        <div class="grid2">
-          <div style="display:grid;gap:10px"><label class="f">Amount (OMR)</label><input id="nAmt" inputmode="decimal"></div>
-          <div style="display:grid;gap:10px"><label class="f">Due date</label><input id="nDue" type="date"></div>
-        </div>
-        <button class="btn ghost" id="monthBtn">Start new month</button>
-      </div>
-      <div class="panel">
-        <h3><svg class="i"><use href="#i-users"/></svg>Members</h3>
-        <div class="hint">One name per line. Existing paid status is kept.</div>
-        <textarea id="names" rows="10"></textarea>
-        <button class="btn primary" id="namesBtn">Save members</button>
-      </div>
-      <div class="panel">
-        <h3><svg class="i"><use href="#i-lock"/></svg>Change password</h3>
-        <label class="f">Account</label>
-        <select id="acc"><option value="wifi">WIFI</option><option value="sudhan">Sudhan</option></select>
-        <label class="f">Current password of this account</label><input id="curPw" type="password">
-        <div class="grid2">
-          <div style="display:grid;gap:10px"><label class="f">New password</label><input id="newPw" type="password"></div>
-          <div style="display:grid;gap:10px"><label class="f">Confirm</label><input id="newPw2" type="password"></div>
-        </div>
-        <button class="btn primary" id="pwBtn">Change password</button>
-      </div>
-    </section>
-  </main>
-
-  <nav class="adminOnly">
-    <div class="in">
-      <button data-tab="bill" class="on"><svg class="i"><use href="#i-home"/></svg>Bill</button>
-      <button data-tab="history"><svg class="i"><use href="#i-hist"/></svg>History</button>
-      <button data-tab="activity"><svg class="i"><use href="#i-act"/></svg>Activity</button>
-      <button data-tab="settings"><svg class="i"><use href="#i-set"/></svg>Settings</button>
+    <div class="actions adminOnly">
+      <button class="btn wa" id="shareBtn">Share status to WhatsApp</button>
+      <button class="btn copy" id="copyBtn">Copy</button>
     </div>
-  </nav>
+    <input id="search" placeholder="Search name">
+    <div id="list"></div>
+
+    <div class="panel adminOnly">
+      <h3>Change password</h3>
+      <select id="acc"><option value="wifi">WIFI</option><option value="sudhan">Sudhan</option></select>
+      <input id="curPw" type="password" placeholder="Current password of this account">
+      <input id="newPw" type="password" placeholder="New password (min 6)">
+      <input id="newPw2" type="password" placeholder="Confirm new password">
+      <button class="btn dark" id="pwBtn">Change password</button>
+    </div>
+    <div class="panel adminOnly">
+      <h3>Start new month</h3>
+      <input id="newMonth" placeholder="Month (e.g. December 2026)">
+      <input id="newAmt" inputmode="decimal" placeholder="Amount">
+      <button class="btn dark" id="monthBtn">Reset all to unpaid</button>
+    </div>
+    <div class="panel adminOnly">
+      <h3>Members (one per line)</h3>
+      <textarea id="names" rows="10"></textarea>
+      <button class="btn dark" id="namesBtn">Save members</button>
+    </div>
+  </main>
 </div>
 
-<!-- sheet -->
-<div class="modal" id="modal"><div class="sheet">
-  <h3 id="mTitle"></h3>
+<div class="modal" id="modal"><div class="box">
   <p id="mText"></p>
-  <div class="methods hidden" id="methods">
-    <button data-m="Cash" class="on">💵 Cash</button>
-    <button data-m="Bank transfer">🏦 Bank transfer</button>
-    <button data-m="Online">📱 Online</button>
-    <button data-m="Other">Other</button>
-  </div>
-  <div class="sbtns"><button class="btn ghost" id="mCancel">Cancel</button><button class="btn success" id="mOk">Confirm</button></div>
+  <button class="btn cancel" id="mCancel">Cancel</button>
+  <button class="btn ok" id="mOk">Yes</button>
 </div></div>
 <div id="toast"></div>
-<canvas id="confetti"></canvas>
 
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getDatabase, ref, onValue, update, set, get, push, query, orderByChild, limitToLast }
+import { getDatabase, ref, onValue, update, set, get, off }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
-/* ===== PASTE YOUR FIREBASE CONFIG HERE (Firebase console → Project settings → Your apps → Web) ===== */
+/* ===== 1. PASTE YOUR FIREBASE CONFIG HERE (Firebase console → Project settings → Your apps → Web) ===== */
 const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  databaseURL: "https://PASTE_PROJECT_ID-default-rtdb.firebaseio.com",
-  projectId: "PASTE_PROJECT_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyBi1oyzVTkShyb91EWUOeeVw9e_GmYXUkw",
+  authDomain: "wifi-bill-29c19.firebaseapp.com",
+  databaseURL: "https://wifi-bill-29c19-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "wifi-bill-29c19",
+  appId: "1:183635139223:web:94c1bd49b3f40afeb1e7d2"
 };
-/* =================================================================================================== */
+/* ===================================================================================================== */
 
+// Login names -> Firebase accounts (create these two users in Firebase Authentication)
 const ACCOUNTS = { wifi: "wifi@wifibill.app", sudhan: "sudhan@wifibill.app" };
 const ADMIN_EMAIL = ACCOUNTS.sudhan;
 const DEFAULT_AMOUNT = "1.300";
@@ -335,332 +129,170 @@ const DEFAULT_MEMBERS = ["Rajesh","Neeraj","Arshadur","Sudhan","Munir","Kamel","
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getDatabase(app);
+const billRef = ref(db, "bill");
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const bridge = window.AndroidBridge;   // present inside the Android app
-let D = null, ADMIN = false, FILTER = 'all', unsubs = [], filledSettings = false, prevPaid = null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D = null, ADMIN = false, firstLoad = true;
 
-/* ---------- theme ---------- */
-function getStore(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
-function setStore(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
-function applyTheme(t){
-  document.documentElement.dataset.theme = t;
-  try { bridge?.setTheme?.(t); } catch(e){}
-  $('themeBtn').innerHTML = `<svg class="i"><use href="#i-${t==='dark'?'sun':'moon'}"/></svg>`;
-}
-applyTheme(getStore('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-$('themeBtn').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; setStore('theme', t); applyTheme(t); };
-
-/* ---------- helpers ---------- */
-function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove('show'),2600); }
-function vibrate(ms=30){ try { bridge?.vibrate ? bridge.vibrate(ms) : navigator.vibrate?.(ms); } catch(e){} }
+function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block'; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display='none',2600); }
 function stamp(){ return new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}).replace(',',''); }
-function show(view){ for (const v of ['loading','loginView','mainView']) $(v).classList.toggle('hidden', v!==view); }
-function initials(n){ const p = n.trim().split(/\s+/); return ((p[0]?.[0]||'') + (p[1]?.[0]||p[0]?.[1]||'')).toUpperCase(); }
-function hue(n){ let h=0; for (const c of n) h = (h*31 + c.charCodeAt(0)) % 360; return h; }
-function fmtDate(iso){ return new Date(iso+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}); }
-function ago(ts){ const s=(Date.now()-ts)/1000; if(s<60) return 'just now'; if(s<3600) return Math.floor(s/60)+' min ago'; if(s<86400) return Math.floor(s/3600)+' h ago';
-  return new Date(ts).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}).replace(',',''); }
+function show(view){ for(const v of ['loading','loginView','mainView']) $(v).classList.toggle('hidden', v!==view); }
+function confirmBox(html, fn){ $('mText').innerHTML=html; $('mOk').onclick=()=>{ closeModal(); fn(); }; $('modal').style.display='flex'; }
+function closeModal(){ $('modal').style.display='none'; }
+$('mCancel').onclick = closeModal;
+
 function authError(e){
   const c = e.code || '';
-  if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) return 'Wrong username or password';
-  if (c.includes('too-many-requests')) return 'Too many tries. Please wait a few minutes.';
+  if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'Wrong username or password';
+  if (c.includes('too-many-requests')) return 'Too many tries. Wait a few minutes.';
   if (c.includes('network')) return 'No internet connection';
   if (c.includes('weak-password')) return 'Password must be at least 6 characters';
-  return e.message || 'Something went wrong';
-}
-function log(action, name, extra={}){
-  push(ref(db,'log'), { t: Date.now(), who: ADMIN ? 'Sudhan' : 'WIFI', action, name, ...extra }).catch(()=>{});
+  return e.message || 'Error';
 }
 
-/* ---------- sheet ---------- */
-let sheetFn = null, method = 'Cash';
-function sheet({title, text, ok='Confirm', okClass='success', methods=false}, fn){
-  $('mTitle').textContent = title; $('mText').innerHTML = text; $('mOk').textContent = ok;
-  $('mOk').className = 'btn ' + okClass; $('methods').classList.toggle('hidden', !methods);
-  method = 'Cash'; document.querySelectorAll('#methods button').forEach(b => b.classList.toggle('on', b.dataset.m==='Cash'));
-  sheetFn = fn; $('modal').classList.add('show');
-}
-function closeSheet(){ $('modal').classList.remove('show'); }
-$('mCancel').onclick = closeSheet;
-$('modal').onclick = e => { if (e.target.id === 'modal') closeSheet(); };
-$('mOk').onclick = () => { closeSheet(); sheetFn && sheetFn(method); };
-$('methods').onclick = e => { const b = e.target.closest('button'); if (!b) return; method = b.dataset.m;
-  document.querySelectorAll('#methods button').forEach(x => x.classList.toggle('on', x===b)); };
-
-/* ---------- login ---------- */
-$('peek').onclick = () => { const p=$('p'); p.type = p.type==='password' ? 'text' : 'password'; };
+/* ---------- login / logout ---------- */
 $('loginForm').onsubmit = async e => {
   e.preventDefault(); $('err').textContent='';
   const email = ACCOUNTS[$('u').value.trim().toLowerCase()];
   if (!email) { $('err').textContent='Wrong username or password'; return; }
-  $('loginBtn').disabled = true; $('loginBtn').textContent = 'Signing in…';
+  $('loginBtn').disabled = true;
   try { await signInWithEmailAndPassword(auth, email, $('p').value); }
   catch(err){ $('err').textContent = authError(err); }
-  finally { $('loginBtn').disabled = false; $('loginBtn').textContent = 'Sign in'; }
+  finally { $('loginBtn').disabled = false; }
 };
-$('logout').onclick = () => sheet({title:'Sign out?', text:'You will need the password to sign in again.', ok:'Sign out', okClass:'danger'}, () => signOut(auth));
+$('logout').onclick = () => signOut(auth);
 
 onAuthStateChanged(auth, user => {
-  unsubs.forEach(f => f()); unsubs = [];
-  if (!user) { D=null; filledSettings=false; prevPaid=null; $('p').value=''; show('loginView'); return; }
+  off(billRef);
+  if (!user) { D=null; firstLoad=true; $('p').value=''; show('loginView'); return; }
   ADMIN = user.email === ADMIN_EMAIL;
-  $('who').innerHTML = `<svg class="i" style="width:14px;height:14px"><use href="#i-user"/></svg>${ADMIN ? 'Sudhan · Admin' : 'WIFI'}`;
+  $('who').textContent = '👤 ' + (ADMIN ? 'Sudhan (Admin)' : 'WIFI');
   document.querySelectorAll('.adminOnly').forEach(el => el.classList.toggle('hidden', !ADMIN));
-  openTab('bill');
   show('mainView');
-  unsubs.push(onValue(ref(db,'bill'), async snap => {
+  onValue(billRef, async snap => {
     D = snap.val();
     if (!D) {
-      if (ADMIN) await set(ref(db,'bill'), { month: new Date().toLocaleString('en-US',{month:'long',year:'numeric'}),
-        amount: DEFAULT_AMOUNT, due: '', members: DEFAULT_MEMBERS.map(n => ({ name:n, paid:false })) });
+      if (ADMIN) {   // first run: create the bill
+        await set(billRef, { month: new Date().toLocaleString('en-US',{month:'long',year:'numeric'}), amount: DEFAULT_AMOUNT,
+          members: DEFAULT_MEMBERS.map(n => ({ name:n, paid:false })) });
+      }
       return;
     }
     D.members = Object.values(D.members || {});
-    if (ADMIN && !filledSettings) fillSettings();
+    if (ADMIN && firstLoad) {
+      firstLoad = false;
+      $('newAmt').value = D.amount;
+      $('names').value = D.members.map(m => m.name).join('\n');
+    }
     render();
-  }, err => toast('Cannot load data: ' + err.message)));
+  }, err => toast('Cannot load data: ' + err.message));
 });
 
-/* ---------- render bill ---------- */
-function dueInfo(){
-  if (!D.due) return null;
-  const today = new Date(); today.setHours(0,0,0,0);
-  const days = Math.round((new Date(D.due+'T00:00:00') - today) / 864e5);
-  if (days > 3)  return ['ok',   `📅 Due ${fmtDate(D.due)}`];
-  if (days > 0)  return ['warn', `⏰ Due in ${days} day${days>1?'s':''}`];
-  if (days === 0) return ['warn', '⏰ Due today'];
-  return ['late', `⚠️ Overdue ${-days} day${days<-1?'s':''}`];
-}
+/* ---------- list ---------- */
 function render(){
   if (!D) return;
-  const n = D.members.length, p = D.members.filter(m => m.paid).length, pct = n ? Math.round(p/n*100) : 0;
   $('month').textContent = D.month; $('amt').textContent = D.amount;
-  $('sPaid').textContent = p; $('sPend').textContent = n - p; $('pct').textContent = pct + '%';
-  $('ringFg').style.strokeDashoffset = 232.5 * (1 - (n ? p/n : 0));
-  const di = p === n && n ? ['ok','🎉 All paid'] : dueInfo();
-  $('dueChip').classList.toggle('hidden', !di);
-  if (di) { $('dueChip').className = 'chip due ' + di[0]; $('dueChip').textContent = di[1]; }
-  if (prevPaid !== null && p > prevPaid) confetti(p === n ? 160 : 60);
-  prevPaid = p;
-
+  const n = D.members.length, p = D.members.filter(m => m.paid).length;
+  $('prog').style.width = (n ? p/n*100 : 0) + '%';
+  $('sPaid').textContent = '✅ Paid: ' + p; $('sPend').textContent = '❌ Pending: ' + (n-p);
   const q = $('search').value.trim().toLowerCase();
-  const rows = D.members.map((m,i) => ({...m, i})).filter(m =>
-    (!q || m.name.toLowerCase().includes(q)) && (FILTER==='all' || (FILTER==='paid') === !!m.paid));
-  if (!rows.length) { $('list').innerHTML = `<div class="empty">${FILTER==='unpaid' && !q ? '🎉 Everyone has paid' : 'No names found'}</div>`; return; }
-  $('list').innerHTML = rows.map(m => {
-    const sub = m.paid ? `Paid ${esc(m.paid_at||'')}${m.method ? ' · ' + esc(m.method) : ''}` : `${esc(D.amount)} OMR · Unpaid`;
+  $('list').innerHTML = D.members.map((m,i) => {
+    if (q && !m.name.toLowerCase().includes(q)) return '';
     let right;
-    if (ADMIN) {
-      right = !m.paid ? `<button class="btn sm markp" data-a="pay" data-i="${m.i}"><svg class="i"><use href="#i-check"/></svg>Mark paid</button>`
-        : (m.verified ? `<span class="badge b-ver"><svg class="i" style="width:14px;height:14px"><use href="#i-dcheck"/></svg>Verified</span>`
-                      : `<button class="btn primary sm" data-a="verify" data-i="${m.i}">Verify</button>`)
-          + `<button class="btn ghost sm" data-a="undo" data-i="${m.i}" aria-label="Undo"><svg class="i"><use href="#i-undo"/></svg></button>`;
-    } else {
-      right = !m.paid ? `<button class="btn danger sm" data-a="pay" data-i="${m.i}">I've Paid</button>`
-        : `<span class="badge ${m.verified?'b-ver':'b-paid'}"><svg class="i" style="width:14px;height:14px"><use href="#i-${m.verified?'dcheck':'check'}"/></svg>${m.verified?'Verified':'Paid'}</span>`;
-    }
-    return `<div class="row ${m.paid?'paid':'unpaid'}">
-      <div class="av" style="background:hsl(${hue(m.name)} 65% 50%)">${esc(initials(m.name))}</div>
-      <div class="nm"><b>${m.i+1}. ${esc(m.name)}</b><small>${sub}</small></div>
-      <div class="rbtns">${right}</div></div>`;
+    if (ADMIN) right = m.paid
+      ? `<button class="btn undo" data-set="${i}" data-paid="0">Mark Unpaid</button>`
+      : `<button class="btn green" data-set="${i}" data-paid="1">Mark Paid</button>`;
+    else right = m.paid ? '<span class="tag">PAID</span>' : `<button class="btn pay" data-pay="${i}">I've Paid</button>`;
+    return `<div class="row ${m.paid?'paid':'unpaid'}"><span class="no">${i+1}</span>
+      <div class="nm"><b>${esc(m.name)}</b><small>${esc(D.amount)} OMR · ${m.paid ? esc(m.paid_at||'Paid') : 'Unpaid'}</small></div>${right}</div>`;
   }).join('');
 }
 $('search').oninput = render;
-$('filter').onclick = e => { const b = e.target.closest('button'); if (!b) return; FILTER = b.dataset.f;
-  document.querySelectorAll('#filter button').forEach(x => x.classList.toggle('on', x===b)); render(); };
 
 $('list').onclick = e => {
-  const b = e.target.closest('button[data-a]'); if (!b) return;
-  const i = +b.dataset.i, m = D.members[i], name = esc(m.name);
-  if (b.dataset.a === 'pay') {
-    sheet({ title: ADMIN ? 'Mark as paid' : 'Confirm your payment',
-            text: `<b>${name}</b> paid <b>${esc(D.amount)} OMR</b> for ${esc(D.month)}.<br>How was it paid?`,
-            ok: 'Yes, paid', methods: true }, mth => markPaid(i, mth));
-  } else if (b.dataset.a === 'verify') {
-    sheet({ title:'Verify payment', text:`Confirm you received <b>${esc(D.amount)} OMR</b> from <b>${name}</b>?`, ok:'Verify' }, () => verify(i));
-  } else if (b.dataset.a === 'undo') {
-    sheet({ title:'Mark as unpaid?', text:`<b>${name}</b> will go back to unpaid.`, ok:'Mark unpaid', okClass:'danger' }, () => unpay(i));
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.pay !== undefined) {
+    const i = +b.dataset.pay;
+    confirmBox('Confirm <b>'+esc(D.members[i].name)+'</b> has paid '+esc(D.amount)+' OMR?', () => setPaid(i, true));
+  } else if (b.dataset.set !== undefined) {
+    const i = +b.dataset.set, paid = b.dataset.paid === '1';
+    confirmBox('Mark <b>'+esc(D.members[i].name)+'</b> as '+(paid?'PAID':'UNPAID')+'?', () => setPaid(i, paid));
   }
 };
 
-async function markPaid(i, mth){
-  const base = `bill/members/${i}/`, upd = { [base+'paid']: true, [base+'paid_at']: stamp(), [base+'method']: mth };
-  if (ADMIN) upd[base+'verified'] = true;
-  try { await update(ref(db), upd); vibrate(40); toast('Marked as paid ✅'); log('paid', D.members[i].name, { method: mth }); }
-  catch(e){ toast('Not allowed: ' + e.message); }
-}
-async function verify(i){
-  try { await update(ref(db), { [`bill/members/${i}/verified`]: true }); vibrate(); toast('Payment verified'); log('verified', D.members[i].name); }
-  catch(e){ toast(e.message); }
-}
-async function unpay(i){
-  const base = `bill/members/${i}/`;
-  try { await update(ref(db), { [base+'paid']: false, [base+'paid_at']: null, [base+'method']: null, [base+'verified']: null });
-        toast('Marked as unpaid'); log('unpaid', D.members[i].name); }
-  catch(e){ toast(e.message); }
+async function setPaid(i, paid){
+  try {
+    await update(ref(db), {
+      [`bill/members/${i}/paid`]: paid,
+      [`bill/members/${i}/paid_at`]: paid ? stamp() : null
+    });
+    toast(paid ? 'Marked as paid ✅' : 'Marked as unpaid');
+  } catch(e){ toast('Not allowed: ' + e.message); }
 }
 
-/* ---------- share / reminder / export ---------- */
+/* ---------- WhatsApp ---------- */
 function pageLink(){ return location.href.split('#')[0].split('?')[0]; }
-function statusText(){
+function waText(){
   const p = D.members.filter(m => m.paid).length;
-  let t = `*📶 WiFi Bill – ${D.month}*\nAmount: ${D.amount} OMR each` + (D.due ? `\nDue: ${fmtDate(D.due)}` : '') + `\n\n`;
+  let t = `*WiFi Bill – ${D.month}*\nAmount: ${D.amount} OMR each\n\n`;
   D.members.forEach((m,i) => { t += `${i+1}. ${m.name} – ${m.paid ? '✅ Paid' : '❌ Unpaid'}\n`; });
-  t += `\nPaid: ${p}/${D.members.length} | Pending: ${D.members.length - p}\n\nUpdate your status here:\n\n${pageLink()}\n`;
+  t += `\nPaid: ${p}/${D.members.length} | Pending: ${D.members.length-p}\n`;
+  t += `\nPlease pay and update your status here:\n\n${pageLink()}\n`;
   return t;
 }
-function reminderText(){
-  const un = D.members.filter(m => !m.paid);
-  let t = `*⏰ WiFi Bill Reminder – ${D.month}*\nAmount: ${D.amount} OMR each` + (D.due ? `\nDue: ${fmtDate(D.due)}` : '') + `\n\nStill pending (${un.length}):\n`;
-  un.forEach((m,i) => { t += `${i+1}. ${m.name}\n`; });
-  t += `\nPlease pay and tap "I've Paid" here:\n\n${pageLink()}\n`;
-  return t;
-}
-function shareText(t){
-  if (bridge?.share) return bridge.share(t);
-  const u = encodeURIComponent(t);
-  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) location.href = 'whatsapp://send?text=' + u;
-  else window.open('https://web.whatsapp.com/send?text=' + u, '_blank');
-}
-$('shareBtn').onclick = () => D && shareText(statusText());
-$('remindBtn').onclick = () => {
+$('shareBtn').onclick = () => {
   if (!D) return;
-  if (!D.members.some(m => !m.paid)) return toast('Everyone has paid 🎉');
-  shareText(reminderText());
+  const t = encodeURIComponent(waText());
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) location.href = 'whatsapp://send?text=' + t;
+  else window.open('https://web.whatsapp.com/send?text=' + t, '_blank');
 };
 $('copyBtn').onclick = async () => {
-  if (!D) return; const t = statusText();
+  if (!D) return; const t = waText();
   try { await navigator.clipboard.writeText(t); }
   catch(e){ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
   toast('Copied – paste in WhatsApp');
 };
-$('csvBtn').onclick = () => {
-  if (!D) return;
-  const q = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
-  const rows = [['No','Name','Amount (OMR)','Status','Paid at','Method','Verified']]
-    .concat(D.members.map((m,i) => [i+1, m.name, D.amount, m.paid?'Paid':'Unpaid', m.paid_at||'', m.method||'', m.verified?'Yes':'']));
-  const csv = rows.map(r => r.map(q).join(',')).join('\r\n');
-  const file = `WiFi_Bill_${D.month.replace(/\s+/g,'_')}.csv`;
-  if (bridge?.saveFile) { bridge.saveFile(file, '﻿' + csv); return; }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = file; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Downloaded ' + file);
-};
 
-/* ---------- tabs ---------- */
-function openTab(t){
-  for (const s of ['bill','history','activity','settings']) $('tab-'+s).classList.toggle('hidden', s!==t);
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab===t));
-  scrollTo({top:0});
-  if (t === 'history') loadHistory();
-  if (t === 'activity') loadLog();
-}
-document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) openTab(b.dataset.tab); };
-
-async function loadHistory(){
-  $('histList').innerHTML = '<div class="empty">Loading…</div>';
-  try {
-    const h = (await get(ref(db,'history'))).val() || {};
-    const list = Object.values(h).sort((a,b) => (b.saved||0) - (a.saved||0));
-    if (!list.length) { $('histList').innerHTML = '<div class="empty">No past months yet.<br>They appear here after "Start new month".</div>'; return; }
-    $('histList').innerHTML = list.map(b => {
-      const ms = Object.values(b.members||{}), p = ms.filter(m=>m.paid).length, un = ms.filter(m=>!m.paid).map(m=>esc(m.name));
-      return `<div class="hcard"><div class="top"><span>${esc(b.month)}</span><span style="color:var(--green)">${p}/${ms.length}</span></div>
-        <div class="minibar"><div style="width:${ms.length? p/ms.length*100 : 0}%"></div></div>
-        <small>${un.length ? 'Unpaid: ' + un.join(', ') : '🎉 Everyone paid'} · ${esc(b.amount)} OMR each</small></div>`;
-    }).join('');
-  } catch(e){ $('histList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
-}
-
-function loadLog(){
-  $('logList').innerHTML = '<div class="empty">Loading…</div>';
-  const un = onValue(query(ref(db,'log'), orderByChild('t'), limitToLast(100)), snap => {
-    const items = Object.values(snap.val() || {}).sort((a,b) => b.t - a.t);
-    if (!items.length) { $('logList').innerHTML = '<div class="empty">No activity yet</div>'; return; }
-    const col = { paid:'var(--green)', verified:'#0e7a3a', unpaid:'var(--red)', month:'var(--brand2)', members:'var(--amber)', password:'#8b5cf6' };
-    const txt = { paid:'marked as paid', verified:'payment verified', unpaid:'set back to unpaid', month:'new month started', members:'member list updated', password:'password changed' };
-    $('logList').innerHTML = items.map(l => `<div class="log"><span class="dot" style="background:${col[l.action]||'var(--muted)'}"></span>
-      <div><b>${esc(l.name)}</b> ${txt[l.action]||esc(l.action)}${l.method ? ' · ' + esc(l.method) : ''}
-      <small>by ${esc(l.who)} · ${ago(l.t)}</small></div></div>`).join('');
-  }, e => { $('logList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; });
-  unsubs.push(un);
-}
-
-/* ---------- settings ---------- */
-function nextMonthName(m){
-  const d = new Date('1 ' + m); if (isNaN(d)) return '';
-  d.setMonth(d.getMonth()+1); return d.toLocaleString('en-US',{month:'long',year:'numeric'});
-}
-function fillSettings(){
-  filledSettings = true;
-  $('sMonth').value = D.month; $('sAmt').value = D.amount; $('sDue').value = D.due || '';
-  $('nMonth').value = nextMonthName(D.month); $('nAmt').value = D.amount;
-  $('names').value = D.members.map(m => m.name).join('\n');
-}
-$('saveBillBtn').onclick = async () => {
-  const amt = parseFloat($('sAmt').value);
-  if (!$('sMonth').value.trim()) return toast('Enter month name');
-  if (isNaN(amt)) return toast('Invalid amount');
-  try { await update(ref(db,'bill'), { month: $('sMonth').value.trim(), amount: amt.toFixed(3), due: $('sDue').value || '' }); toast('Saved'); }
-  catch(e){ toast(e.message); }
-};
-$('monthBtn').onclick = () => {
-  const month = $('nMonth').value.trim(), amt = parseFloat($('nAmt').value);
-  if (!month) return toast('Enter month name');
-  if (isNaN(amt)) return toast('Invalid amount');
-  sheet({ title:'Start ' + month + '?', text:`${esc(D.month)} is saved to History and everyone becomes <b>unpaid</b>.`, ok:'Start', okClass:'primary' }, async () => {
-    try {
-      const old = (await get(ref(db,'bill'))).val();
-      if (old) await set(ref(db, 'history/' + old.month.replace(/[^A-Za-z0-9]/g,'_')), { ...old, saved: Date.now() });
-      await set(ref(db,'bill'), { month, amount: amt.toFixed(3), due: $('nDue').value || '',
-        members: D.members.map(m => ({ name: m.name, paid: false })) });
-      filledSettings = false; prevPaid = null; log('month', month); toast('New month started'); openTab('bill');
-    } catch(e){ toast(e.message); }
-  });
-};
-$('namesBtn').onclick = async () => {
-  const names = $('names').value.split('\n').map(s => s.trim()).filter(Boolean);
-  if (!names.length) return toast('List is empty');
-  const old = Object.fromEntries(D.members.map(m => [m.name, m]));
-  const members = names.map(n => { const o = old[n]; if (!o) return { name:n, paid:false };
-    const m = { name:n, paid:!!o.paid }; for (const k of ['paid_at','method','verified']) if (o[k] != null) m[k] = o[k]; return m; });
-  try { await set(ref(db,'bill/members'), members); toast('Members saved (' + names.length + ')'); log('members', names.length + ' names'); }
-  catch(e){ toast(e.message); }
-};
+/* ---------- admin ---------- */
 $('pwBtn').onclick = async () => {
   const acc = $('acc').value, email = ACCOUNTS[acc];
   if ($('newPw').value !== $('newPw2').value) return toast('New passwords do not match');
   if ($('newPw').value.length < 6) return toast('Password must be at least 6 characters');
+  // sign in to the chosen account in a separate instance, then change its password
   const tmp = initializeApp(firebaseConfig, 'pw' + Date.now());
-  $('pwBtn').disabled = true;
   try {
     const cred = await signInWithEmailAndPassword(getAuth(tmp), email, $('curPw').value);
     await updatePassword(cred.user, $('newPw').value);
     $('curPw').value = $('newPw').value = $('newPw2').value = '';
-    toast('Password changed for ' + (acc==='wifi' ? 'WIFI' : 'Sudhan')); log('password', acc==='wifi' ? 'WIFI' : 'Sudhan');
+    toast('Password changed for ' + (acc === 'wifi' ? 'WIFI' : 'Sudhan'));
   } catch(e){ toast(authError(e)); }
-  finally { $('pwBtn').disabled = false; await deleteApp(tmp); }
+  finally { await deleteApp(tmp); }
 };
 
-/* ---------- confetti ---------- */
-function confetti(n=80){
-  const c = $('confetti'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
-  const cols = ['#22c55e','#3b82f6','#f59e0b','#ec4899','#8b5cf6','#06b6d4'];
-  const ps = Array.from({length:n}, () => ({ x: innerWidth/2, y: innerHeight/3, vx:(Math.random()-.5)*14, vy:Math.random()*-12-4,
-    s: Math.random()*6+4, r: Math.random()*6, vr:(Math.random()-.5)*.3, c: cols[Math.floor(Math.random()*cols.length)] }));
-  let f = 0;
-  (function tick(){
-    x.clearRect(0,0,c.width,c.height);
-    ps.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-      x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); x.restore(); });
-    if (++f < 110) requestAnimationFrame(tick); else x.clearRect(0,0,c.width,c.height);
-  })();
-}
+$('monthBtn').onclick = () => {
+  const month = $('newMonth').value.trim(), amt = parseFloat($('newAmt').value);
+  if (!month) return toast('Enter month name');
+  if (isNaN(amt)) return toast('Invalid amount');
+  confirmBox('Start <b>'+esc(month)+'</b>? Everyone becomes unpaid.', async () => {
+    try {
+      const old = (await get(billRef)).val();
+      if (old) await set(ref(db, 'history/' + old.month.replace(/[^A-Za-z0-9]/g,'_')), old);
+      await set(billRef, { month, amount: amt.toFixed(3),
+        members: D.members.map(m => ({ name: m.name, paid: false })) });
+      $('newMonth').value = ''; toast('New month started');
+    } catch(e){ toast(e.message); }
+  });
+};
 
-/* ---------- installable app (PWA) ---------- */
-if ('serviceWorker' in navigator && !bridge) navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('namesBtn').onclick = async () => {
+  const names = $('names').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!names.length) return toast('List is empty');
+  const old = Object.fromEntries(D.members.map(m => [m.name, m]));
+  const members = names.map(n => old[n] ? { name:n, paid:!!old[n].paid, ...(old[n].paid_at ? {paid_at:old[n].paid_at} : {}) }
+                                        : { name:n, paid:false });
+  try { await set(ref(db, 'bill/members'), members); toast('Members saved'); }
+  catch(e){ toast(e.message); }
+};
 </script>
-</body>
-</html>
+</body></html>
