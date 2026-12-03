@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetScan</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
+<style>
+:root{
+  --bg:#16263a; --panel:#1d3049; --panel2:#233a57; --line:#2c4664;
+  --text:#e8eef4; --muted:#93a7bc; --faint:#6a809a;
+  --on:#5bd49b; --off:#61758a; --new:#f5b83d; --sel:#6fb7ff; --bad:#ff7a7a; --block:#ff6b6b;
+  --r-s:6px; --r-m:10px;
+  font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  font-size:14px; color:var(--text); background:var(--bg);
+}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template-columns:200px 1fr;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* rail */
+nav{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 10px;gap:2px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 18px;font-weight:650;font-size:16px}
+.brand svg{width:26px;height:26px}
+nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r-s);color:var(--muted);text-decoration:none}
+nav a svg{width:18px;height:18px;flex:none}
+nav a:hover{background:var(--panel2);color:var(--text)}
+nav a.on{background:var(--panel2);color:var(--text);box-shadow:inset 3px 0 0 var(--sel)}
+nav .badge{margin-left:auto;background:var(--new);color:#2a1e00;border-radius:9px;padding:0 7px;font-size:12px;font-weight:600}
+.scanbox{margin-top:auto;padding:12px 10px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.5}
+.pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--off);margin-right:6px;vertical-align:1px}
+.pulse.live{background:var(--on);animation:p 1.2s ease-in-out infinite}
+@keyframes p{50%{opacity:.35}}
+
+main{overflow:auto;padding:24px 28px 40px}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 22px}
+h2{font-size:15px;font-weight:600;margin:0 0 12px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-s);padding:7px 14px;cursor:pointer}
+.btn:hover{border-color:var(--sel)}
+.btn.primary{background:var(--sel);border-color:var(--sel);color:#06223f;font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* overview */
+.ov{display:grid;grid-template-columns:minmax(340px,1.1fr) 1fr;gap:20px;align-items:start}
+.ringwrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m);padding:18px;position:relative}
+#ring{width:100%;max-width:520px;aspect-ratio:1;display:block;margin:0 auto}
+#ring .dev{cursor:pointer}
+#ring .dev:hover circle.dot{stroke:var(--text);stroke-width:2}
+.ringlegend{display:flex;gap:16px;color:var(--muted);font-size:12px;margin-top:6px}
+.ringlegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+#tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);padding:6px 9px;border-radius:var(--r-s);font-size:12px;display:none;white-space:nowrap}
+.side{display:flex;flex-direction:column;gap:20px}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m)}
+.counts div{padding:14px 16px}
+.counts div+div{border-left:1px solid var(--line)}
+.counts b{display:block;font-size:26px;font-weight:600}
+.counts span{color:var(--muted);font-size:12px}
+.facts{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m);padding:16px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0}
+dt{color:var(--muted)} dd{margin:0;text-align:right;overflow:hidden;text-overflow:ellipsis}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.feed li:last-child{border:0}
+.feed .t{color:var(--faint);font-size:12px;white-space:nowrap}
+.feed .k{color:var(--muted);font-size:12px}
+.mark{width:10px;height:10px;border-radius:50%;margin:auto}
+
+/* devices */
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.bar input{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-s);padding:7px 11px;min-width:300px}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden}
+.seg button{background:none;border:0;padding:7px 13px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--panel2);color:var(--text)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap}
+th.sorted{color:var(--text)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--panel2)}
+tbody tr.offline td{color:var(--faint)}
+.dn{display:flex;align-items:center;gap:10px}
+.ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--panel2);flex:none}
+.ico svg{width:18px;height:18px}
+tr.offline .ico{opacity:.55}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:8px;margin-left:6px;vertical-align:1px}
+.tag.new{background:var(--new);color:#2a1e00;font-weight:600}
+.tag.me{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.tag.blocked{background:var(--block);color:#2a0000;font-weight:600}
+.btn.danger{background:var(--block);border-color:var(--block);color:#2a0000;font-weight:600}
+.btn.danger:hover{filter:brightness(1.08)}
+tr.blocked .ico{box-shadow:0 0 0 2px var(--block) inset}
+.st{display:inline-flex;align-items:center;gap:6px}
+.st i{width:8px;height:8px;border-radius:50%}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+/* severity + grade */
+.sev{display:inline-block;font-size:11px;padding:1px 8px;border-radius:8px;font-weight:600}
+.sev.high{background:#4a1515;color:#ff9b9b} .sev.medium{background:#4a3a12;color:#ffd48a}
+.sev.low{background:#1f3a52;color:#8fc4ff} .sev.info{background:var(--panel2);color:var(--muted)}
+.grade{font-size:15px;font-weight:600;padding:4px 12px;border-radius:8px;display:inline-block}
+.grade.good{background:#14361f;color:var(--on)} .grade.fair{background:#3a3412;color:#ffd48a}
+.grade.needs{background:#4a3012;color:#ffba6b} .grade.risk{background:#4a1515;color:#ff9b9b}
+.toggle{position:relative;width:40px;height:22px;flex:none;cursor:pointer}
+.toggle input{opacity:0;width:0;height:0}
+.toggle span{position:absolute;inset:0;background:var(--line);border-radius:22px;transition:.2s}
+.toggle span:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.toggle input:checked+span{background:var(--sel)} .toggle input:checked+span:before{transform:translateX(18px)}
+.setting{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.setting:last-child{border:0} .setting .txt{flex:1} .setting .txt small{color:var(--muted);display:block;margin-top:2px}
+/* heatmap */
+.heat{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin:8px 0}
+.heat i{aspect-ratio:1;border-radius:2px;background:var(--bg)}
+.heatlabels{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;font-size:9px;color:var(--faint)}
+.heatlabels span{text-align:center}
+.person-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m);padding:16px;margin-bottom:14px}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:600;color:#06223f;flex:none}
+.chip-day{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);cursor:pointer;user-select:none}
+.chip-day.on{background:var(--sel);color:#06223f;border-color:var(--sel)}
+
+/* drawer */
+#drawer{position:fixed;top:0;right:0;height:100vh;width:min(440px,100vw);background:var(--panel);border-left:1px solid var(--line);
+  transform:translateX(100%);transition:transform .22s ease;overflow:auto;padding:22px 24px 40px;z-index:5}
+#drawer.open{transform:none}
+#scrim{position:fixed;inset:0;background:rgba(6,14,24,.45);display:none;z-index:4}
+#scrim.open{display:block}
+.dh{display:flex;gap:14px;align-items:center;margin-bottom:18px}
+.dh .ico{width:48px;height:48px;border-radius:12px}
+.dh .ico svg{width:28px;height:28px}
+.dh h3{margin:0;font-size:18px;font-weight:600}
+.close{margin-left:auto;background:none;border:0;cursor:pointer;color:var(--muted);font-size:22px;line-height:1}
+.sec{border-top:1px solid var(--line);padding:16px 0}
+.field{display:grid;gap:5px;margin-bottom:10px}
+.field label{color:var(--muted);font-size:12px}
+.field input,.field select,.field textarea{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-s);padding:7px 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.out{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-s);padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.6}
+.out:empty{display:none}
+
+/* settings */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m);padding:18px;max-width:640px;margin-bottom:18px}
+.card p{color:var(--muted);margin:0 0 12px;line-height:1.5}
+code{background:var(--bg);padding:2px 6px;border-radius:4px;font-size:13px;word-break:break-all}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);
+  padding:9px 16px;border-radius:var(--r-s);display:none;z-index:9}
+
+@media (max-width:900px){body{grid-template-columns:1fr}nav{display:none}.ov{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- login + bill (added) ---------- */
+#billLogin{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;background:linear-gradient(140deg,#1d3049,#16263a)}
+#billLogin.show{display:flex}
+#billLogin .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px 24px;width:90%;max-width:340px;display:grid;gap:12px}
+#billLogin h2{text-align:center;margin:0}
+#billLogin input{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:11px}
+#billLogin .err{color:var(--bad);font-size:13px;text-align:center;min-height:16px}
+body.role-user nav a:not([data-v="bill"]):not(#billLogout){display:none}
+body.role-user .scanbox{display:none}
+.adminNav{display:none}
+body.role-admin .adminNav{display:flex}
+.bill-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+.ring{--p:0;width:86px;height:86px;border-radius:50%;flex:none;background:conic-gradient(var(--on) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring span{width:66px;height:66px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:700;font-size:18px}
+.bstats{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.bchip{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:5px 11px;font-size:13px}
+.bchip.due-warn{background:#3a2d12;border-color:#6b4f14;color:#f5c451}
+.bchip.due-late{background:#3a1616;border-color:#6b2020;color:#ff9b9b}
+.bactions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.brow{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel)}
+.brow.paid{box-shadow:inset 4px 0 0 var(--on)}.brow.unpaid{box-shadow:inset 4px 0 0 var(--block)}
+.bav{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:#06223f;font-weight:700;flex:none}
+.bnm{flex:1;min-width:0}.bnm b{display:block}.bnm small{color:var(--muted)}
+.bbadge{font-size:12px;font-weight:700;padding:4px 9px;border-radius:20px}
+.bb-paid{background:var(--on);color:#06223f}.bb-ver{background:#1f9d63;color:#fff}.bb-un{background:#3a1616;color:#ff9b9b;border:1px solid #6b2020}
+.sp-ok{color:var(--on)}.sp-blocked{color:var(--bad)}.sp-unmapped{color:var(--new)}.sp-waiting{color:var(--muted)}.sp-safe{color:var(--sel)}
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="#6fb7ff" stroke-width="1.8"><circle cx="12" cy="12" r="2.5" fill="#6fb7ff"/><circle cx="12" cy="12" r="6.5" opacity=".6"/><circle cx="12" cy="12" r="10.5" opacity=".3"/></svg>NetScan</div>
+  <a href="#bill" data-v="bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z" opacity=".0"/><path d="M6 4h12v16l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Bill</a>
+  <a href="#guard" data-v="guard" class="adminNav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.4-3 8-7 10-4-2-7-5.6-7-10V6z"/><path d="M12 8v4M12 15h.01"/></svg>Guard</a>
+  <a href="#overview" data-v="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg>Overview</a>
+  <a href="#devices" data-v="devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg>Devices<span class="badge" id="newBadge" hidden></span></a>
+  <a href="#people" data-v="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.5a3 3 0 0 1 0 5.4M17 19a5.5 5.5 0 0 0-3-4.9"/></svg>People</a>
+  <a href="#security" data-v="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.4-3 8-7 10-4-2-7-5.6-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Security<span class="badge" id="secBadge" hidden></span></a>
+  <a href="#sites" data-v="sites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Sites</a>
+  <a href="#activity" data-v="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Activity</a>
+  <a href="#settings" data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</a>
+  <div class="scanbox"><span class="pulse" id="pulse"></span><span id="scanText">Starting…</span><br><span id="methodText"></span>
+    <div style="margin-top:8px"><button class="btn" id="scanBtn" style="width:100%">Scan now</button></div></div>
+  <a href="#" id="billLogout" style="margin-top:auto;color:var(--muted)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Sign out</a>
+</nav>
+<main id="main"></main>
+<div id="billLogin"><form class="box" id="billLoginForm"><h2>📶 WiFi Bill</h2><input id="blu" placeholder="Username" autocapitalize="none" autocomplete="username"><input id="blp" type="password" placeholder="Password" autocomplete="current-password"><button class="btn primary" type="submit" style="padding:12px">Sign in</button><div class="err" id="ble"></div></form></div>
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Device details"></aside>
+<div id="tip"></div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = async (path, opt = {}) => {
+  const r = await fetch(path, {headers:{"Content-Type":"application/json"}, ...opt});
+  if (!r.ok) throw new Error((await r.json().catch(()=>({}))).detail || r.statusText);
+  return r.json();
+};
+const toast = m => { const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2600); };
+const ago = ts => { if(!ts) return "—"; const s=Math.max(0,Date.now()/1000-ts);
+  if(s<60) return "just now"; if(s<3600) return Math.floor(s/60)+" min ago";
+  if(s<86400) return Math.floor(s/3600)+" h ago"; return new Date(ts*1000).toLocaleDateString(); };
+const clock = ts => new Date(ts*1000).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+
+/* ---------- device type icons (24x24 stroke) ---------- */
+const ICONS = {
+  router:'<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M8 13 5 6M16 13l3-7"/>',
+  computer:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  laptop:'<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2 19h20"/>',
+  phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  tablet:'<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M11 18h2"/>',
+  tv:'<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8"/>',
+  printer:'<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+  camera:'<circle cx="11" cy="10" r="6"/><circle cx="11" cy="10" r="2"/><path d="M11 16v5M7 21h8"/>',
+  speaker:'<rect x="6" y="2.5" width="12" height="19" rx="3"/><circle cx="12" cy="14" r="3.5"/><path d="M12 7h.01"/>',
+  nas:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h8M15 17h.01"/>',
+  console:'<path d="M6 8h12a4 4 0 0 1 3.6 5.7l-1.2 2.6A2.5 2.5 0 0 1 16 16l-1.5-2h-5L8 16a2.5 2.5 0 0 1-4.4.3l-1.2-2.6A4 4 0 0 1 6 8z"/><path d="M8 10.5v3M6.5 12h3"/>',
+  watch:'<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6V2.5h6V6M9 18v3.5h6V18"/>',
+  network:'<rect x="2.5" y="14" width="19" height="6" rx="1.5"/><path d="M6 17h.01M9 17h.01M12 14V9M8 6a6 6 0 0 1 8 0M5.5 3.5a10 10 0 0 1 13 0"/>',
+  iot:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/>',
+  unknown:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/>',
+};
+const TYPE_LABEL = {router:"Router",computer:"Computer",laptop:"Laptop",phone:"Phone",tablet:"Tablet",tv:"TV / streamer",
+  printer:"Printer",camera:"Camera",speaker:"Smart speaker",nas:"NAS / storage",console:"Game console",watch:"Watch",
+  network:"Network gear",iot:"Smart home / IoT",unknown:"Unknown"};
+const icon = (t, color) => `<span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="${color||"currentColor"}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[t]||ICONS.unknown}</svg></span>`;
+const color = d => d.blocked ? "var(--block)" : !d.online ? "var(--off)" : (!d.confirmed ? "var(--new)" : "var(--on)");
+
+/* ---------- state ---------- */
+const S = {status:null, devices:[], events:[], rev:-1, view:"overview", filter:"all", q:"", sort:["status",1], open:null, sites:[], siteQ:"", people:[]};
+
+async function refresh(force) {
+  if (ROLE !== "admin") return;
+  try {
+    const st = await api("/api/status");
+    S.status = st;
+    renderScan();
+    if (force || st.rev !== S.rev) {
+      const [dv, ev, ppl] = await Promise.all([api("/api/devices"), api("/api/events?limit=60"), api("/api/people").catch(()=>[])]);
+      S.devices = dv.devices; S.events = ev; S.rev = dv.rev; S.people = ppl;
+      render(force);
+    }
+  } catch (e) { $("#scanText").textContent = "Agent not reachable"; }
+}
+setInterval(refresh, 3000);
+
+function renderScan() {
+  const sc = S.status.scan;
+  $("#pulse").className = "pulse" + (sc.scanning ? " live" : "");
+  $("#scanText").textContent = sc.scanning ? "Scanning…" : (sc.last_scan ? "Last scan " + ago(sc.last_scan) : "Waiting…");
+  $("#methodText").textContent = sc.error ? "Error: " + sc.error : (sc.method ? sc.method + (sc.duration ? ` · ${sc.duration}s` : "") : "");
+  const n = S.status.counts.unconfirmed;
+  $("#newBadge").hidden = !n; $("#newBadge").textContent = n;
+  const sec = (S.status.security || {}).new || 0;
+  const sb = $("#secBadge"); if (sb) { sb.hidden = !sec; sb.textContent = sec; }
+}
+
+/* ---------- routing ---------- */
+function route() {
+  S.view = (location.hash || "#overview").slice(1);
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.dataset.v === S.view));
+  render();
+}
+window.addEventListener("hashchange", route);
+
+function render(force) {
+  if (!S.status && !["bill","guard"].includes(S.view)) return;
+  const v = {overview, devices: devicesView, people: peopleView, security: securityView, sites: sitesView, activity, settings, bill: billView, guard: guardView}[S.view] || (ROLE==="admin"?overview:billView);
+  if (S.view === "devices" && document.activeElement && document.activeElement.id === "q") { renderTable(); return; }
+  if (S.view === "settings" && $("#sbody") && !arguments[0]) return;   // keep form while editing
+  if (S.view === "people" && $("#peopleBody") && !arguments[0]) return;  // don't wipe mid-edit
+  if (S.view === "security" && $("#newDevs") && !arguments[0]) { renderScan(); return; }  // keep router results
+  if (S.view === "overview" && $("#perfBody") && (S.status.speed||{}).state && (S.status.speed.state.running)) {
+    renderPerf(); return;   // during a speed test, just update the card, don't rebuild the page
+  }
+  v();
+  if (S.open) { const d = S.devices.find(x => x.id === S.open); if (d) drawerHead(d); }
+}
+
+/* ---------- overview ---------- */
+function overview() {
+  const st = S.status, n = st.network, c = st.counts, p = st.public || {};
+  const netName = n.name || n.ssid || "This network";
+  $("#main").innerHTML = `
+    <h1>${esc(netName)}</h1>
+    <p class="sub num">${esc(n.cidr || "")}${n.interface ? " on " + esc(n.interface) : ""}</p>
+    <div class="ov">
+      <div class="ringwrap">
+        <svg id="ring" viewBox="-250 -250 500 500" role="img" aria-label="Network map"></svg>
+        <div class="ringlegend"><span><i style="background:var(--on)"></i>Online</span><span><i style="background:var(--new)"></i>Not yet confirmed</span><span><i style="background:var(--off)"></i>Offline</span></div>
+      </div>
+      <div class="side">
+        <div class="counts num">
+          <div><b>${c.online}</b><span>Online</span></div>
+          <div><b>${c.offline}</b><span>Offline</span></div>
+          <div><b style="color:${c.unconfirmed ? "var(--new)" : "inherit"}">${c.unconfirmed}</b><span>To review</span></div>
+        </div>
+        <div class="facts"><h2>Network setup</h2><dl class="num">
+          <dt>Your IP</dt><dd>${esc(n.ip)}</dd>
+          <dt>Gateway</dt><dd>${esc(n.gateway || "—")}</dd>
+          <dt>Gateway MAC</dt><dd>${esc(n.gateway_mac || "—")}</dd>
+          <dt>Wi-Fi</dt><dd>${esc(n.ssid || "Wired / not Wi-Fi")}</dd>
+          <dt>Public IP</dt><dd>${esc(p.ip || "—")}</dd>
+          <dt>Provider</dt><dd>${esc(p.isp || "—")}</dd>
+          <dt>Location</dt><dd>${esc([p.city, p.country].filter(Boolean).join(", ") || "—")}</dd>
+        </dl></div>
+        <div class="facts" id="perfCard"><h2>Internet performance</h2><div id="perfBody"></div></div>
+        <div class="facts"><h2>Recent activity</h2>${feed(S.events.slice(0, 7))}</div>
+      </div>
+    </div>`;
+  drawRing();
+  renderPerf();
+}
+
+function renderPerf() {
+  const el = $("#perfBody"); if (!el) return;
+  const sp = S.status.speed || {};
+  const last = sp.last, running = (sp.state || {}).running;
+  const phase = (sp.state || {}).phase, prog = Math.round(((sp.state || {}).progress || 0) * 100);
+  const metric = (label, val, unit) => `<div style="text-align:center"><b style="font-size:22px;display:block" class="num">${val == null ? "—" : val}</b><span style="color:var(--muted);font-size:12px">${label}${val == null ? "" : " " + unit}</span></div>`;
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">
+      ${metric("Download", last && last.down_mbps, "Mbps")}
+      ${metric("Upload", last && last.up_mbps, "Mbps")}
+      ${metric("Ping", last && last.ping_ms, "ms")}
+    </div>
+    ${running ? `<div style="height:6px;background:var(--bg);border-radius:4px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${prog}%;background:var(--sel);transition:width .3s"></div></div>
+      <p class="sub" style="margin:0;text-align:center">Testing ${esc(phase)}… ${prog}%</p>`
+      : `<div style="display:flex;align-items:center;gap:10px">
+          <button class="btn primary" id="runSpeed">Run speed test</button>
+          <span class="sub" style="margin:0">${last ? "Last: " + ago(last.ts) : "Not tested yet"}</span>
+        </div>`}`;
+  if ($("#runSpeed")) $("#runSpeed").onclick = async () => {
+    renderPerf(); S.status.speed = {...sp, state:{running:true, phase:"starting", progress:0.02}};
+    el.querySelector("#runSpeed") && (el.querySelector("#runSpeed").disabled = true);
+    const poll = setInterval(refresh, 1200);
+    try { await api("/api/speed/run", {method:"POST"}); } catch (e) { toast(e.message); }
+    clearInterval(poll); refresh(true);
+  };
+}
+
+function drawRing() {
+  const svg = $("#ring"); if (!svg) return;
+  const gw = S.devices.find(d => d.is_gateway);
+  const others = S.devices.filter(d => !d.is_gateway)
+    .sort((a,b) => (b.online - a.online) || TYPE_ORDER(a) - TYPE_ORDER(b) || a.name.localeCompare(b.name));
+  const rings = others.length > 28 ? [130, 205] : [175];
+  const perRing = rings.length === 1 ? others.length : Math.ceil(others.length * 0.42);
+  let html = rings.map(r => `<circle r="${r}" fill="none" stroke="var(--line)" stroke-dasharray="2 5"/>`).join("");
+  const nodes = others.map((d, i) => {
+    const ringIdx = rings.length === 1 || i < perRing ? 0 : 1;
+    const count = ringIdx === 0 ? Math.min(perRing, others.length) : others.length - perRing;
+    const k = ringIdx === 0 ? i : i - perRing;
+    const a = -Math.PI / 2 + (2 * Math.PI * k) / Math.max(count, 1) + ringIdx * 0.2;
+    return {d, x: Math.cos(a) * rings[ringIdx], y: Math.sin(a) * rings[ringIdx]};
+  });
+  html += nodes.map(n => `<line x1="0" y1="0" x2="${n.x.toFixed(1)}" y2="${n.y.toFixed(1)}" stroke="${n.d.online ? "var(--line)" : "transparent"}" />`).join("");
+  html += nodes.map(n => {
+    const r = others.length > 40 ? 13 : 17;
+    return `<g class="dev" data-id="${n.d.id}" transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})" tabindex="0">
+      <circle class="dot" r="${r}" fill="var(--panel2)" stroke="${color(n.d)}" stroke-width="${n.d.online ? 2.2 : 1.2}" ${n.d.online ? "" : 'stroke-dasharray="3 3"'}/>
+      <g transform="translate(${-r*0.55},${-r*0.55}) scale(${r*1.1/24})" fill="none" stroke="${color(n.d)}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n.d.type]||ICONS.unknown}</g></g>`;
+  }).join("");
+  html += `<g ${gw ? `class="dev" data-id="${gw.id}" tabindex="0"` : ""}><circle r="38" fill="var(--panel2)" stroke="var(--sel)" stroke-width="2.5"/>
+    <g transform="translate(-17,-17) scale(1.42)" fill="none" stroke="var(--sel)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS.router}</g></g>`;
+  if (!others.length) html += `<text y="80" text-anchor="middle" fill="var(--muted)" font-size="14">Looking for devices…</text>`;
+  svg.innerHTML = html;
+  const tip = $("#tip");
+  svg.querySelectorAll(".dev").forEach(g => {
+    const d = S.devices.find(x => x.id == g.dataset.id);
+    g.addEventListener("click", () => openDevice(d.id));
+    g.addEventListener("keydown", e => { if (e.key === "Enter") openDevice(d.id); });
+    g.addEventListener("mousemove", e => {
+      tip.style.display = "block"; tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 10 + "px";
+      tip.innerHTML = `<b>${esc(d.name)}</b><br><span class="num">${esc(d.ip)}</span> · ${d.online ? "Online" : "Offline " + ago(d.last_change)}`;
+    });
+    g.addEventListener("mouseleave", () => tip.style.display = "none");
+  });
+}
+const TYPE_ORDER = d => Object.keys(ICONS).indexOf(d.type);
+
+const EV = {
+  new_device:["New device joined","var(--new)"], discovered:["Found","var(--sel)"], online:["Came online","var(--on)"],
+  offline:["Went offline","var(--off)"], ip_changed:["IP changed","var(--muted)"], renamed:["Renamed","var(--muted)"],
+  blocked:["Internet blocked","var(--block)"], unblocked:["Internet resumed","var(--on)"],
+  blacklisted:["Blacklisted","var(--block)"], unblacklisted:["Removed from blacklist","var(--muted)"],
+};
+function feed(list) {
+  if (!list.length) return `<p class="sub" style="margin:0">Nothing yet. Events appear as devices join and leave.</p>`;
+  return `<ul class="feed">${list.map(e => {
+    const [label, col] = EV[e.kind] || [e.kind, "var(--muted)"];
+    return `<li><span class="mark" style="background:${col}"></span>
+      <span><a href="#" onclick="openDevice(${e.device_id});return false" style="color:inherit;text-decoration:none">${esc(e.device_name || "Removed device")}</a>
+      <br><span class="k">${label}${e.detail && e.kind !== "online" && e.kind !== "offline" ? " · " + esc(e.detail) : ""}</span></span>
+      <span class="t num">${ago(e.ts) === "just now" ? "now" : clock(e.ts)}</span></li>`; }).join("")}</ul>`;
+}
+
+/* ---------- devices ---------- */
+function devicesView() {
+  const c = S.status.counts;
+  $("#main").innerHTML = `
+    <h1>Devices</h1><p class="sub">${c.total} known on this network, ${c.online} online now</p>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Search name, IP, MAC or vendor" value="${esc(S.q)}">
+      <div class="seg" id="seg">
+        ${[["all","All"],["online","Online"],["offline","Offline"],["blocked","Blocked"],["review","To review"]].map(([k,l]) =>
+          `<button data-f="${k}" class="${S.filter===k?"on":""}">${l}</button>`).join("")}
+      </div>
+    </div>
+    <div id="tbl"></div>`;
+  $("#q").addEventListener("input", e => { S.q = e.target.value; renderTable(); });
+  $("#seg").addEventListener("click", e => { if (e.target.dataset.f) { S.filter = e.target.dataset.f; devicesView(); } });
+  renderTable();
+}
+
+const COLS = [["name","Device"],["status","Status"],["ip","IP address"],["mac","MAC address"],["vendor","Vendor"],["seen","Last change"]];
+const ipNum = ip => ip.split(".").reduce((a,b) => a*256 + +b, 0);
+const SORTERS = {
+  name:(a,b)=>a.name.localeCompare(b.name), status:(a,b)=>(b.online-a.online)||ipNum(a.ip)-ipNum(b.ip),
+  ip:(a,b)=>ipNum(a.ip)-ipNum(b.ip), mac:(a,b)=>a.mac.localeCompare(b.mac),
+  vendor:(a,b)=>(a.vendor||"~").localeCompare(b.vendor||"~"), seen:(a,b)=>b.last_change-a.last_change,
+};
+function renderTable() {
+  const q = S.q.trim().toLowerCase();
+  let list = S.devices.filter(d =>
+    (S.filter === "all" || (S.filter === "online" && d.online) || (S.filter === "offline" && !d.online) || (S.filter === "blocked" && d.blocked) || (S.filter === "review" && !d.confirmed)) &&
+    (!q || [d.name, d.ip, d.mac, d.vendor, TYPE_LABEL[d.type]].join(" ").toLowerCase().includes(q)));
+  const [key, dir] = S.sort;
+  list.sort((a,b) => SORTERS[key](a,b) * dir);
+  if (!list.length) { $("#tbl").innerHTML = `<div class="empty">${S.devices.length ? "No devices match this filter." : "Scanning the network. Devices appear here within a minute."}</div>`; return; }
+  $("#tbl").innerHTML = `<table><thead><tr>${COLS.map(([k,l]) =>
+      `<th data-k="${k}" class="${key===k?"sorted":""}">${l}${key===k ? (dir>0?" ↑":" ↓") : ""}</th>`).join("")}</tr></thead>
+    <tbody>${list.map(d => `<tr class="${d.online?"":"offline"} ${d.blocked?"blocked":""}" data-id="${d.id}">
+      <td><div class="dn">${icon(d.type, color(d))}<div>${esc(d.name)}${d.blocked?'<span class="tag blocked">Blocked</span>':!d.confirmed?'<span class="tag new">New</span>':""}${d.is_self?'<span class="tag me">This PC</span>':""}
+        <br><span style="color:var(--faint);font-size:12px">${TYPE_LABEL[d.type]||""}</span></div></div></td>
+      <td><span class="st"><i style="background:${d.blocked?"var(--block)":d.online?"var(--on)":"var(--off)"}"></i>${d.blocked?"Blocked":d.online?"Online":"Offline"}</span></td>
+      <td class="num">${esc(d.ip)}</td><td class="num">${esc(d.mac)}</td>
+      <td>${esc(d.vendor || "—")}</td><td>${ago(d.last_change)}</td></tr>`).join("")}</tbody></table>`;
+  $("#tbl thead").addEventListener("click", e => { const k = e.target.dataset.k; if (!k) return;
+    S.sort = [k, S.sort[0] === k ? -S.sort[1] : 1]; renderTable(); });
+  $("#tbl tbody").addEventListener("click", e => { const tr = e.target.closest("tr"); if (tr) openDevice(+tr.dataset.id); });
+}
+
+/* ---------- device drawer ---------- */
+function closeDrawer() { S.open = null; $("#drawer").classList.remove("open"); $("#scrim").classList.remove("open"); }
+$("#scrim").addEventListener("click", closeDrawer);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+async function openDevice(id) {
+  const d = S.devices.find(x => x.id === id); if (!d) return;
+  S.open = id;
+  $("#drawer").innerHTML = `<div id="dhead"></div>
+    <div class="sec"><h2>Identify</h2>
+      <div class="field"><label for="fName">Name</label><input id="fName" value="${esc(d.name_user)}" placeholder="${esc(d.name_auto || d.vendor || d.ip)}"></div>
+      <div class="field"><label for="fType">Type</label><select id="fType"><option value="">Automatic (${TYPE_LABEL[d.type_auto]})</option>
+        ${Object.entries(TYPE_LABEL).map(([k,l]) => `<option value="${k}" ${d.type_user===k?"selected":""}>${l}</option>`).join("")}</select></div>
+      ${d.is_self ? "" : `<div class="field"><label for="fPerson">Owner</label><select id="fPerson">
+        <option value="0">Nobody assigned</option>
+        ${(S.people||[]).map(p=>`<option value="${p.id}" ${d.person_id===p.id?"selected":""}>${esc(p.name)}</option>`).join("")}</select></div>`}
+      <div class="field"><label for="fNotes">Notes</label><textarea id="fNotes" rows="2">${esc(d.notes)}</textarea></div>
+      <div class="row"><button class="btn primary" id="save">Save</button>
+        ${!d.confirmed ? `<button class="btn" id="confirm">Mark as known</button>` : ""}
+        ${!d.online && !d.is_self && !d.is_gateway ? `<button class="btn" id="del" style="margin-left:auto;color:var(--bad)">Remove</button>` : ""}</div>
+    </div>
+    ${d.is_self || d.is_gateway ? "" : `<div class="sec"><h2>Internet access</h2>${blockUI(d)}
+      <div class="setting" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"><div class="txt"><b>Blacklist this device</b><small>Keep it blocked whenever it appears on the network.</small></div>
+        <label class="toggle"><input type="checkbox" id="fBlacklist" ${d.blacklisted?"checked":""}><span></span></label></div></div>
+    <div class="sec"><h2>Alerts</h2>
+      <div class="setting" style="border:0;padding:0"><div class="txt"><b>Notify me</b><small>Desktop alert when this device goes online or offline.</small></div>
+        <label class="toggle"><input type="checkbox" id="fNotify" ${d.notify?"checked":""}><span></span></label></div></div>`}
+    <div class="sec"><h2>Details</h2><dl class="num">
+      <dt>IP address</dt><dd>${esc(d.ip)}</dd><dt>MAC address</dt><dd>${esc(d.mac)}</dd>
+      <dt>Vendor</dt><dd>${esc(d.vendor || "Not in the vendor database")}</dd>
+      ${d.names.mdns?`<dt>mDNS name</dt><dd>${esc(d.names.mdns)}</dd>`:""}
+      ${d.names.netbios?`<dt>NetBIOS name</dt><dd>${esc(d.names.netbios)}</dd>`:""}
+      ${d.names.dns?`<dt>DNS name</dt><dd>${esc(d.names.dns)}</dd>`:""}
+      <dt>First seen</dt><dd>${new Date(d.first_seen*1000).toLocaleString()}</dd>
+      <dt>Last seen</dt><dd>${ago(d.last_seen)}</dd>
+      ${d.rtt >= 0 ? `<dt>Response time</dt><dd>${d.rtt} ms</dd>` : ""}
+    </dl>${d.randomized ? `<p class="sub" style="margin:10px 0 0;font-size:12px">This device uses a private (randomized) Wi-Fi address, so the maker can't be identified from its MAC. Name it yourself so you can recognize it later.</p>` : ""}</div>
+    <div class="sec"><h2>Tools</h2><div class="row">
+      <button class="btn" id="tPing">Ping</button><button class="btn" id="tPorts">Find open ports</button>
+      <button class="btn" id="tWol">Wake up (WOL)</button></div>
+      <div class="out" id="toolOut">${d.ports.length ? "Open ports from last check: " + d.ports.join(", ") : ""}</div></div>
+    ${d.is_self ? "" : `<div class="sec"><h2>Recent sites</h2><div id="sites">Loading…</div></div>`}
+    <div class="sec"><h2>History</h2><div id="hist">Loading…</div></div>`;
+  drawerHead(d);
+  $("#drawer").classList.add("open"); $("#scrim").classList.add("open");
+
+  $("#save").onclick = async () => {
+    await api(`/api/devices/${id}`, {method:"PATCH", body:JSON.stringify({name:$("#fName").value, type:$("#fType").value, notes:$("#fNotes").value, confirmed:true})});
+    if ($("#fPerson")) await api(`/api/devices/${id}/assign`, {method:"POST", body:JSON.stringify({person_id:+$("#fPerson").value})});
+    toast("Saved"); refresh(true);
+  };
+  if ($("#fBlacklist")) $("#fBlacklist").onchange = async e => {
+    await api(`/api/devices/${id}/blacklist`, {method:"POST", body:JSON.stringify({blacklisted:e.target.checked})});
+    toast(e.target.checked ? "Blacklisted" : "Removed from blacklist"); refresh(true); openDevice(id);
+  };
+  if ($("#fNotify")) $("#fNotify").onchange = async e => {
+    await api(`/api/devices/${id}/notify`, {method:"PATCH", body:JSON.stringify({notify:e.target.checked})});
+    toast(e.target.checked ? "Alerts on" : "Alerts off");
+  };
+  if ($("#confirm")) $("#confirm").onclick = async () => { await api(`/api/devices/${id}`, {method:"PATCH", body:'{"confirmed":true}'}); toast("Marked as known"); refresh(true); openDevice(id); };
+  if ($("#del")) $("#del").onclick = async () => { if (!confirm("Remove this device and its history?")) return;
+    await api(`/api/devices/${id}`, {method:"DELETE"}); closeDrawer(); toast("Removed"); refresh(true); };
+  if ($("#block")) $("#block").onclick = () => doBlock(id, true);
+  if ($("#unblock")) $("#unblock").onclick = () => doBlock(id, false);
+  const out = $("#toolOut");
+  const busy = (b, msg) => { b.disabled = true; out.textContent = msg; return () => b.disabled = false; };
+  $("#tPing").onclick = async e => { const done = busy(e.target, "Pinging…");
+    try { const r = await api("/api/tools/ping", {method:"POST", body:JSON.stringify({host:d.ip})});
+      out.innerHTML = r.received ? `${r.received}/${r.sent} replies · avg ${r.avg} ms (min ${r.min}, max ${r.max})` : "No replies. The device may block ping, which is common for Windows PCs and phones."; }
+    catch (x) { out.textContent = x.message; } done(); };
+  $("#tPorts").onclick = async e => { const done = busy(e.target, "Checking common ports… (about 10 seconds)");
+    try { const r = await api(`/api/devices/${id}/ports`, {method:"POST"});
+      out.innerHTML = r.ports.length ? r.ports.map(p => `<b class="num">${p.port}</b> ${esc(p.service)}`).join("<br>") : "No open ports found among the common ones."; refresh(true); }
+    catch (x) { out.textContent = x.message; } done(); };
+  $("#tWol").onclick = async () => { await api(`/api/devices/${id}/wol`, {method:"POST"}); out.textContent = "Wake-up packet sent. It only works if the device has Wake-on-LAN turned on."; };
+
+  const ev = await api(`/api/devices/${id}/events?limit=30`).catch(() => []);
+  if ($("#hist")) $("#hist").innerHTML = feed(ev);
+  if ($("#sites")) {
+    const cap = S.status.sites || {};
+    const sites = await api(`/api/devices/${id}/sites?limit=40`).catch(() => []);
+    $("#sites").innerHTML = sites.length
+      ? `<div style="display:flex;flex-direction:column;gap:7px">${sites.map(s =>
+          `<div class="dn" style="justify-content:space-between"><span class="dn">${domBadge(s.domain)}${esc(s.domain)}</span>
+           <span class="num" style="color:var(--faint);font-size:12px">${s.hits}× · ${ago(s.last_seen)}</span></div>`).join("")}</div>`
+      : `<p class="sub" style="margin:0">${cap.running
+          ? "Nothing captured for this device yet. You'll only see sites here if this PC can observe its traffic (gateway, mirror port, or this PC as its DNS)."
+          : "Site capture is off: " + esc(cap.reason || "needs Npcap") + "."}</p>`;
+  }
+}
+function blockUI(d) {
+  const cap = S.status.blocking || {can_block:false, reason:"unknown"};
+  if (d.blocked)
+    return `<p class="sub" style="margin:0 0 10px">This device is blocked. Its internet is cut off while NetScan is running.</p>
+      <button class="btn primary" id="unblock">Resume internet</button>`;
+  if (!cap.can_block)
+    return `<p class="sub" style="margin:0 0 6px">Blocking a device needs one more thing:</p>
+      <p style="margin:0;color:var(--text)">${esc(cap.reason)}</p>`;
+  return `<p class="sub" style="margin:0 0 10px">Cut this device off from the internet. It stays blocked until you resume it or quit NetScan.</p>
+    <button class="btn danger" id="block">Block internet</button>`;
+}
+
+async function doBlock(id, on) {
+  const btn = $(on ? "#block" : "#unblock"); if (btn) { btn.disabled = true; btn.textContent = on ? "Blocking…" : "Resuming…"; }
+  try { await api(`/api/devices/${id}/${on ? "block" : "unblock"}`, {method:"POST"});
+    toast(on ? "Internet blocked" : "Internet resumed"); await refresh(true); openDevice(id); }
+  catch (e) { toast(e.message); if (btn) { btn.disabled = false; btn.textContent = on ? "Block internet" : "Resume internet"; } }
+}
+
+function drawerHead(d) {
+  const h = $("#dhead"); if (!h) return;
+  const stTxt = d.blocked ? "Blocked" : d.online ? "Online" : "Offline since " + ago(d.last_change);
+  const stCol = d.blocked ? "var(--block)" : d.online ? "var(--on)" : "var(--off)";
+  h.innerHTML = `<div class="dh">${icon(d.type, color(d))}<div><h3>${esc(d.name)}</h3>
+    <span class="st" style="color:var(--muted)"><i style="background:${stCol}"></i>${stTxt}</span></div>
+    <button class="close" aria-label="Close" onclick="closeDrawer()">×</button></div>`;
+}
+
+/* ---------- sites ---------- */
+const HUES = [199,24,152,280,340,45,210,120];
+function domBadge(dom) {
+  const core = dom.replace(/^www\./, "").split(".")[0] || dom;
+  const ch = (core[0] || "?").toUpperCase();
+  let h = 0; for (const c of dom) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const hue = HUES[h % HUES.length];
+  return `<span class="ico" style="background:hsl(${hue} 45% 28%);color:hsl(${hue} 70% 80%);font-size:13px;font-weight:600">${esc(ch)}</span>`;
+}
+async function sitesView() {
+  const cap = (S.status.sites) || {running:false, reason:""};
+  $("#main").innerHTML = `<h1>Sites</h1>
+    <p class="sub">Domains devices on this network have looked up or connected to</p>
+    <div id="capNote"></div>
+    <div class="bar"><input id="sq" type="search" placeholder="Search domain or device" value="${esc(S.siteQ||"")}">
+      <button class="btn" id="sClear" style="margin-left:auto">Clear history</button></div>
+    <div id="sitesTbl">Loading…</div>`;
+  const note = cap.running
+    ? `<p class="sub" style="margin:-8px 0 16px">Capturing now. You'll see a device's domains here only if this PC can observe its traffic — when this PC is the gateway or on a mirror port, or when devices use this PC for DNS. On an ordinary switch you'll mostly see this PC itself.</p>`
+    : `<div class="card" style="margin-bottom:16px"><p style="margin:0">Site capture is off: ${esc(cap.reason||"unavailable")}. It needs Npcap, the same as scanning.</p></div>`;
+  $("#capNote").innerHTML = note;
+  $("#sq").addEventListener("input", e => { S.siteQ = e.target.value; paintSites(); });
+  $("#sClear").onclick = async () => { if (!confirm("Clear all captured site history?")) return;
+    await api("/api/sites", {method:"DELETE"}); toast("History cleared"); loadSites(); };
+  loadSites();
+}
+async function loadSites() {
+  try { const r = await api("/api/sites?limit=400"); S.sites = r.sites; paintSites(); }
+  catch (e) { $("#sitesTbl").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+function paintSites() {
+  const q = (S.siteQ||"").trim().toLowerCase();
+  const list = (S.sites||[]).filter(s => !q || (s.domain+" "+(s.device_name||"")).toLowerCase().includes(q));
+  const el = $("#sitesTbl"); if (!el) return;
+  if (!list.length) { el.innerHTML = `<div class="empty">${(S.sites||[]).length ? "Nothing matches." : "No sites captured yet. Domains appear here as devices make requests this PC can see."}</div>`; return; }
+  el.innerHTML = `<table><thead><tr><th>Domain</th><th>Device</th><th>Requests</th><th>Last seen</th></tr></thead>
+    <tbody>${list.map(s => `<tr data-id="${s.device_id}">
+      <td><div class="dn">${domBadge(s.domain)}${esc(s.domain)}</div></td>
+      <td><span style="color:var(--muted)">${esc(s.device_name||"—")}</span></td>
+      <td class="num">${s.hits}</td><td>${ago(s.last_seen)}</td></tr>`).join("")}</tbody></table>`;
+  el.querySelector("tbody").addEventListener("click", e => { const tr = e.target.closest("tr"); if (tr && +tr.dataset.id) openDevice(+tr.dataset.id); });
+}
+
+/* ---------- security ---------- */
+async function securityView() {
+  const sec = S.status.security || {};
+  const nb = S.devices.filter(d => !d.confirmed && !d.is_self);
+  $("#main").innerHTML = `<h1>Security</h1><p class="sub">Keep an eye on new devices and your router</p>
+    <div class="counts num" style="max-width:560px;margin-bottom:20px">
+      <div><b style="color:${nb.length?'var(--new)':'inherit'}">${nb.length}</b><span>To review</span></div>
+      <div><b class="num">${S.devices.filter(d=>d.blocked).length}</b><span>Blocked</span></div>
+      <div><b style="color:${sec.blacklisted?'var(--block)':'inherit'}">${sec.blacklisted||0}</b><span>Blacklisted</span></div>
+    </div>
+    <div class="card" style="max-width:700px">
+      <div class="setting"><div class="txt"><b>Auto-block new devices</b><small>When an unknown device joins, cut its internet immediately until you approve it. Needs Npcap + Administrator.</small></div>
+        <label class="toggle"><input type="checkbox" id="autoblock" ${sec.autoblock?"checked":""} ${(S.status.blocking||{}).can_block?"":"disabled"}><span></span></label></div>
+    </div>
+    <h2 style="margin:22px 0 12px">New & unknown devices</h2>
+    <div id="newDevs"></div>
+    <h2 style="margin:26px 0 12px">Router security</h2>
+    <div class="card" style="max-width:700px"><div id="routerBox">
+      <p class="sub" style="margin:0 0 12px">Check your router for risky open services and UPnP exposure.</p>
+      <button class="btn primary" id="scanRouter">Scan router</button></div></div>`;
+  $("#autoblock").onchange = async e => { await api("/api/security/autoblock",{method:"PATCH",body:JSON.stringify({enabled:e.target.checked})}); toast(e.target.checked?"Auto-block on":"Auto-block off"); refresh(true); };
+  const nd = $("#newDevs");
+  nd.innerHTML = nb.length ? `<table><tbody>${nb.map(d=>`<tr data-id="${d.id}">
+      <td><div class="dn">${icon(d.type,color(d))}<div>${esc(d.name)}<br><span style="color:var(--faint);font-size:12px">${esc(d.vendor||TYPE_LABEL[d.type])} · ${esc(d.ip)}</span></div></div></td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="btn" data-act="confirm">Known</button>
+        <button class="btn" data-act="block" ${d.blocked?"disabled":""}>${d.blocked?"Blocked":"Block"}</button>
+        <button class="btn danger" data-act="blacklist">Blacklist</button></td></tr>`).join("")}</tbody></table>`
+    : `<div class="empty">No new devices to review. New arrivals show up here.</div>`;
+  nd.querySelectorAll("button[data-act]").forEach(b => b.onclick = async e => {
+    const id = +e.target.closest("tr").dataset.id, act = e.target.dataset.act;
+    try {
+      if (act==="confirm") await api(`/api/devices/${id}`,{method:"PATCH",body:'{"confirmed":true}'});
+      if (act==="block") await api(`/api/devices/${id}/block`,{method:"POST"});
+      if (act==="blacklist") await api(`/api/devices/${id}/blacklist`,{method:"POST",body:'{"blacklisted":true}'});
+      toast("Done"); refresh(true);
+    } catch (x) { toast(x.message); }
+  });
+  $("#scanRouter").onclick = async () => {
+    const box = $("#routerBox"); box.innerHTML = `<p class="sub" style="margin:0">Scanning the router… (about 20 seconds)</p>`;
+    try {
+      const r = await api("/api/security/scan-router",{method:"POST"});
+      if (!r.ok) { box.innerHTML = `<p class="sub" style="margin:0">${esc(r.error||"Scan failed")}</p>`; return; }
+      const gmap = {good:["good","Good"],fair:["fair","Fair"],"needs attention":["needs","Needs attention"],"at risk":["risk","At risk"]};
+      const [cls,label] = gmap[r.grade]||["fair",r.grade];
+      box.innerHTML = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+          <span class="grade ${cls}">${esc(label)}</span>
+          <span class="sub" style="margin:0">Router ${esc(r.gateway)} · checked just now</span>
+          <button class="btn" id="rescanR" style="margin-left:auto">Re-scan</button></div>
+        ${r.findings.length ? r.findings.map(f=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)">
+          <span class="sev ${f.severity}">${f.severity}</span>
+          <div><b>${esc(f.service)}</b> <span class="num" style="color:var(--faint)">(port ${f.port})</span><br>
+          <span class="sub" style="margin:0">${esc(f.note)}</span></div></div>`).join("")
+          : `<p class="sub" style="margin:0">No risky open ports found on the router. ${r.upnp?"UPnP is on, though — consider turning it off if you don't use it.":""}</p>`}`;
+      if ($("#rescanR")) $("#rescanR").onclick = securityView;
+    } catch (x) { box.innerHTML = `<p class="sub" style="margin:0">${esc(x.message)}</p>`; }
+  };
+}
+
+/* ---------- people ---------- */
+const DOW = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];  // index 0..6 == Mon..Sun (matches server weekday())
+const minToHHMM = m => `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+const hhmmToMin = s => { const [h,m]=s.split(":").map(Number); return (h||0)*60+(m||0); };
+async function peopleView() {
+  $("#main").innerHTML = `<h1>People</h1><p class="sub">Group devices by person, see who's around, and schedule internet limits</p>
+    <div class="bar"><button class="btn primary" id="addPerson">+ Add person</button></div>
+    <div id="peopleBody">Loading…</div>`;
+  $("#addPerson").onclick = async () => {
+    const name = prompt("Person's name:"); if (!name) return;
+    await api("/api/people",{method:"POST",body:JSON.stringify({name})}); toast("Added"); loadPeople();
+  };
+  loadPeople();
+}
+async function loadPeople() {
+  const body = $("#peopleBody"); if (!body) return;
+  const [ppl, scheds] = await Promise.all([api("/api/people"), api("/api/schedules")]);
+  S.people = ppl;
+  if (!ppl.length) { body.innerHTML = `<div class="empty">No people yet. Add someone, then assign their phones and laptops from each device.</div>`; return; }
+  body.innerHTML = ppl.map(p => personCard(p, scheds.filter(s=>s.person_id===p.id))).join("");
+  ppl.forEach(p => { loadPresence(p.id); wirePerson(p, scheds.filter(s=>s.person_id===p.id)); });
+}
+function personCard(p, scheds) {
+  const devs = S.devices.filter(d => d.person_id === p.id);
+  const online = devs.filter(d=>d.online).length;
+  return `<div class="person-card" data-pid="${p.id}">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <span class="avatar" style="background:${p.color}">${esc((p.name[0]||"?").toUpperCase())}</span>
+      <div style="flex:1"><b style="font-size:16px">${esc(p.name)}</b>
+        <br><span class="sub" style="margin:0">${devs.length} device${devs.length!==1?"s":""} · ${online} online</span></div>
+      <span class="st"><i style="background:${online?"var(--on)":"var(--off)"}"></i>${online?"Home":"Away"}</span>
+      <button class="btn" data-pact="del" style="color:var(--bad)">Remove</button>
+    </div>
+    <div style="margin-bottom:6px"><span class="sub" style="margin:0">Presence</span>
+      <select data-pact="range" style="float:right;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:inherit;padding:2px 6px;font-size:12px">
+        <option value="today">Today</option><option value="1">Yesterday</option><option value="7" selected>Last 7 days</option><option value="28">Last 28 days</option></select></div>
+    <div class="heat" id="heat-${p.id}">${Array(24).fill('<i></i>').join("")}</div>
+    <div class="heatlabels"><span>12a</span>${Array(5).fill('<span></span>').join("")}<span>6a</span>${Array(5).fill('<span></span>').join("")}<span>12p</span>${Array(5).fill('<span></span>').join("")}<span>6p</span>${Array(4).fill('<span></span>').join("")}<span>11p</span></div>
+    <div style="margin-top:14px"><div style="display:flex;align-items:center"><span class="sub" style="margin:0;flex:1">Internet schedules</span>
+      <button class="btn" data-pact="addsched">+ Add limit</button></div>
+      <div id="scheds-${p.id}" style="margin-top:8px">${scheds.map(schedRow).join("") || '<p class="sub" style="margin:6px 0 0">No limits set. Add one to cut internet during set hours (e.g. bedtime).</p>'}</div>
+    </div>
+    ${devs.length? `<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px">${devs.map(d=>`<span class="tag me" style="cursor:pointer" data-did="${d.id}">${icon(d.type,color(d)).replace('class="ico"','class="ico" style="width:16px;height:16px;display:inline-grid;vertical-align:-3px"')} ${esc(d.name)}</span>`).join("")}</div>`:""}
+  </div>`;
+}
+function schedRow(s) {
+  const days = new Set(String(s.days).split(",").filter(x=>x!=="").map(Number));
+  return `<div data-sid="${s.id}" style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <b>${esc(s.name)}</b><span class="num sub" style="margin:0">${minToHHMM(s.start_min)}–${minToHHMM(s.end_min)}</span>
+      <label class="toggle" style="margin-left:auto"><input type="checkbox" data-sact="toggle" ${s.enabled?"checked":""}><span></span></label>
+      <button class="btn" data-sact="del" style="color:var(--bad);padding:4px 10px">✕</button></div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap">${DOW.map((d,i)=>`<span class="chip-day ${days.has(i)?"on":""}" data-sact="day" data-day="${i}">${d}</span>`).join("")}</div>
+  </div>`;
+}
+async function loadPresence(pid, range="7") {
+  try {
+    const r = await api(`/api/people/${pid}/presence?range=${range}`);
+    const cells = document.querySelectorAll(`#heat-${pid} i`);
+    r.hours.forEach((v,h) => { if (cells[h]) {
+      cells[h].style.background = v<=0 ? "var(--bg)" : `color-mix(in srgb, ${S.people.find(p=>p.id===pid).color} ${Math.round(20+v*80)}%, var(--bg))`;
+      cells[h].title = `${h}:00 — present ${Math.round(v*100)}% of days`;
+    }});
+  } catch(e) {}
+}
+function wirePerson(p, scheds) {
+  const card = document.querySelector(`.person-card[data-pid="${p.id}"]`); if (!card) return;
+  card.querySelector('[data-pact="del"]').onclick = async () => { if (!confirm(`Remove ${p.name}? Their devices stay, just unassigned.`)) return;
+    await api(`/api/people/${p.id}`,{method:"DELETE"}); toast("Removed"); loadPeople(); };
+  card.querySelector('[data-pact="range"]').onchange = e => loadPresence(p.id, e.target.value);
+  card.querySelector('[data-pact="addsched"]').onclick = async () => {
+    const name = prompt("Limit name (e.g. Bedtime):","Bedtime"); if (name===null) return;
+    const from = prompt("Block from (HH:MM):","22:00"); if (!from) return;
+    const to = prompt("Until (HH:MM):","06:00"); if (!to) return;
+    await api("/api/schedules",{method:"POST",body:JSON.stringify({person_id:p.id,name:name||"Limit",days:"0,1,2,3,4,5,6",start_min:hhmmToMin(from),end_min:hhmmToMin(to)})});
+    toast("Limit added"); loadPeople();
+  };
+  card.querySelectorAll("[data-did]").forEach(t => t.onclick = () => openDevice(+t.dataset.did));
+  card.querySelectorAll('[data-sid]').forEach(row => {
+    const sid = +row.dataset.sid, s = scheds.find(x=>x.id===sid);
+    row.querySelector('[data-sact="toggle"]').onchange = async e => { await api(`/api/schedules/${sid}`,{method:"PATCH",body:JSON.stringify({enabled:e.target.checked})}); toast(e.target.checked?"On":"Off"); };
+    row.querySelector('[data-sact="del"]').onclick = async () => { await api(`/api/schedules/${sid}`,{method:"DELETE"}); toast("Removed"); loadPeople(); };
+    row.querySelectorAll('[data-sact="day"]').forEach(chip => chip.onclick = async () => {
+      const days = new Set(String(s.days).split(",").filter(x=>x!=="").map(Number)); const d=+chip.dataset.day;
+      days.has(d)?days.delete(d):days.add(d);
+      await api(`/api/schedules/${sid}`,{method:"PATCH",body:JSON.stringify({days:[...days].sort().join(",")})});
+      s.days=[...days].sort().join(","); chip.classList.toggle("on");
+    });
+  });
+}
+
+/* ---------- activity ---------- */
+function activity() {
+  $("#main").innerHTML = `<h1>Activity</h1><p class="sub">Devices joining, leaving and changing on this network</p>
+    <div class="facts" style="max-width:720px">${feed(S.events)}</div>`;
+}
+
+/* ---------- settings ---------- */
+async function settings() {
+  const st = S.status;
+  $("#main").innerHTML = `<h1>Settings</h1><p class="sub">Scanning and phone link</p><div id="sbody">Loading…</div>`;
+  const cfg = await api("/api/settings");
+  const vdb = st.vendor_db;
+  $("#sbody").innerHTML = `
+    <div class="card"><h2>Scanning</h2>
+      <div class="field"><label for="sInt">Scan every (seconds)</label><input id="sInt" type="number" min="10" max="600" value="${cfg.scan_interval_sec}"></div>
+      <div class="field"><label for="sOff">Mark offline after not seen for (seconds)</label><input id="sOff" type="number" min="60" max="3600" value="${cfg.offline_after_sec}"></div>
+      <div class="field"><label for="sIf">Use this local IP (leave empty to pick automatically)</label><input id="sIf" value="${esc(cfg.interface_ip)}" placeholder="${esc(st.network.ip)}"></div>
+      <button class="btn primary" id="sSave">Save settings</button></div>
+    <div class="card"><h2>Alerts & tests</h2>
+      <div class="setting"><div class="txt"><b>Desktop alerts</b><small>Pop-up when a new device joins (and for devices you've set to notify).</small></div>
+        <label class="toggle"><input type="checkbox" id="sNotif" ${cfg.notify_enabled?"checked":""}><span></span></label></div>
+      <div class="setting"><div class="txt"><b>Alert on new devices</b><small>Notify whenever an unknown device appears.</small></div>
+        <label class="toggle"><input type="checkbox" id="sNotifNew" ${cfg.notify_new?"checked":""}><span></span></label></div>
+      <div class="field" style="margin-top:12px"><label for="sSpeedAuto">Auto speed test every N hours (0 = off)</label>
+        <input id="sSpeedAuto" type="number" min="0" max="168" value="${cfg.speed_auto_hours||0}"></div>
+      <button class="btn primary" id="sSave2">Save</button></div>
+    <div class="card"><h2>Scan method</h2>
+      <p>${st.npcap ? "Npcap is installed, so NetScan uses a fast ARP sweep that sees every device." :
+        "NetScan is using ping plus the Windows ARP table. That works, but installing <b>Npcap</b> (npcap.com, tick “WinPcap API-compatible mode”) gives faster, more complete scans and is required for blocking devices later."}</p>
+      <p>Vendor database: ${vdb.status === "ready" ? vdb.entries.toLocaleString() + " manufacturers loaded" :
+        vdb.status === "downloading" ? "downloading…" : "not available. Vendor names will show once the PC can reach standards-oui.ieee.org."}</p>
+      <p>Device blocking: ${(st.blocking||{}).can_block ? "ready" : "unavailable — " + esc((st.blocking||{}).reason||"")}</p></div>
+    <div class="card"><h2>Link the Android app</h2>
+      <p>In the NetScan Android app, open Link to PC and enter this address and code. Your phone must be on the same network.</p>
+      <dl class="num"><dt>Address</dt><dd><code>${esc(cfg.lan_url)}</code></dd><dt>Code</dt><dd><code>${esc(cfg.token || "")}</code></dd></dl></div>`;
+  $("#sSave").onclick = async () => {
+    await api("/api/settings", {method:"PATCH", body:JSON.stringify({scan_interval_sec:+$("#sInt").value, offline_after_sec:+$("#sOff").value, interface_ip:$("#sIf").value.trim()})});
+    toast("Settings saved");
+  };
+  $("#sSave2").onclick = async () => {
+    await api("/api/settings", {method:"PATCH", body:JSON.stringify({notify_enabled:$("#sNotif").checked, notify_new:$("#sNotifNew").checked, speed_auto_hours:+$("#sSpeedAuto").value})});
+    toast("Saved");
+  };
+}
+
+$("#scanBtn").onclick = async () => { await api("/api/scan", {method:"POST"}); toast("Scan started"); setTimeout(refresh, 800); };
+</script>
+<script>
+let ROLE=null, ME=null, billData=null, billTimer=null;
+
+async function boot(){
+  try{ const me=await api("/api/bill/me"); ROLE=me.role; ME=me.user; }
+  catch(e){ document.getElementById("billLogin").classList.add("show"); return; }
+  document.getElementById("billLogin").classList.remove("show");
+  document.body.classList.remove("role-user","role-admin");
+  document.body.classList.add(ROLE==="admin"?"role-admin":"role-user");
+  if(ROLE!=="admin" && location.hash!=="#bill") location.hash="#bill";
+  if(!location.hash) location.hash= ROLE==="admin"?"#overview":"#bill";
+  route();
+  if(ROLE==="admin") refresh(true);
+  clearInterval(billTimer);
+  billTimer=setInterval(()=>{ if(S.view==="bill"||S.view==="guard") render(); }, 5000);
+}
+document.getElementById("billLoginForm").addEventListener("submit", async e=>{
+  e.preventDefault(); const el=document.getElementById("ble"); el.textContent="";
+  try{ await api("/api/bill/login",{method:"POST",body:JSON.stringify({username:document.getElementById("blu").value,password:document.getElementById("blp").value})}); boot(); }
+  catch(err){ el.textContent=err.message||"Wrong username or password"; }
+});
+document.getElementById("billLogout").addEventListener("click", async e=>{
+  e.preventDefault(); try{ await api("/api/bill/logout",{method:"POST"}); }catch(_){} location.hash=""; location.reload();
+});
+window.addEventListener("hashchange", ()=>{ if(ROLE && ROLE!=="admin" && location.hash!=="#bill"){ location.hash="#bill"; } });
+
+/* small dialogs */
+function overlay(html){
+  const o=document.createElement("div"); o.style="position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center";
+  o.innerHTML=`<div style="background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;width:90%;max-width:340px">${html}</div>`;
+  o.addEventListener("click",ev=>{ if(ev.target===o) o.remove(); }); document.body.appendChild(o); return o;
+}
+function confirmBox(msg, cb){
+  const o=overlay(`<p style="margin:0 0 14px">${msg}</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="cC">Cancel</button><button class="btn primary" id="cO">Yes</button></div>`);
+  o.querySelector("#cC").onclick=()=>o.remove(); o.querySelector("#cO").onclick=()=>{o.remove();cb();};
+}
+function pickMethod(name, amount, month, cb){
+  const ms=["Cash","Bank transfer","Online","Other"];
+  const o=overlay(`<h3 style="margin:0 0 6px">Payment</h3><p style="margin:0 0 12px;color:var(--muted)"><b>${esc(name)}</b> paid <b>${esc(amount)} OMR</b> for ${esc(month)}. How?</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">${ms.map((m,i)=>`<button class="btn ${i===0?'primary':''}" data-m="${m}">${m}</button>`).join("")}</div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn" id="pc">Cancel</button></div>`);
+  o.querySelector("#pc").onclick=()=>o.remove();
+  o.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{o.remove();cb(b.dataset.m);});
+}
+const bhue=n=>{let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return h;};
+const binit=n=>{const p=n.trim().split(/\s+/);return((p[0]?.[0]||"")+(p[1]?.[0]||p[0]?.[1]||"")).toUpperCase();};
+function fmtDue(iso){ if(!iso) return null; const d=new Date(iso+"T00:00:00"), today=new Date(); today.setHours(0,0,0,0);
+  const days=Math.round((d-today)/864e5); const t=d.toLocaleDateString([], {day:"numeric",month:"short"});
+  if(days>3) return ["",`Due ${t}`]; if(days>0) return ["due-warn",`Due in ${days}d`]; if(days===0) return ["due-warn","Due today"]; return ["due-late",`Overdue ${-days}d`]; }
+
+async function billView(){
+  try{ billData=await api("/api/bill/state"); }catch(e){ $("#main").innerHTML=`<p class="sub">${esc(e.message)}</p>`; return; }
+  const b=billData, n=b.members.length, p=b.members.filter(m=>m.paid).length, pct=n?Math.round(p/n*100):0;
+  const due=p===n&&n?["", "All paid 🎉"]:fmtDue(b.due);
+  const admin=ROLE==="admin";
+  const bar = admin ? `<div class="bactions">
+      <button class="btn primary" onclick="billShare('status')">Share status</button>
+      <button class="btn" onclick="billShare('remind')">Reminder</button>
+      <button class="btn" onclick="billShare('copy')">Copy</button></div>` : "";
+  const rows=b.members.map((m,i)=>{
+    const sub=m.paid?`Paid ${esc(m.paid_at||"")}${m.method?" · "+esc(m.method):""}`:`${esc(b.amount)} OMR · Unpaid`;
+    let right;
+    if(admin) right = !m.paid ? `<button class="btn" onclick="billPay(${i})">Mark paid</button>`
+      : (m.verified?`<span class="bbadge bb-ver">✓✓ Verified</span>`:`<button class="btn primary" onclick="billAct('/api/bill/verify',{i:${i}})">Verify</button>`)
+        +` <button class="btn" onclick="billAct('/api/bill/unpay',{i:${i}})">Undo</button>`;
+    else right = !m.paid?`<button class="btn primary" onclick="billPay(${i})">I've Paid</button>`:`<span class="bbadge ${m.verified?'bb-ver':'bb-paid'}">${m.verified?'✓✓ Verified':'✓ Paid'}</span>`;
+    return `<div class="brow ${m.paid?'paid':'unpaid'}"><div class="bav" style="background:hsl(${bhue(m.name)} 60% 60%)">${esc(binit(m.name))}</div>
+      <div class="bnm"><b>${i+1}. ${esc(m.name)}</b><small>${sub}</small></div>${right}</div>`;
+  }).join("");
+  let admintools="";
+  if(admin){
+    admintools=`<div class="card"><h2>This month</h2>
+      <div style="display:grid;gap:10px;max-width:420px">
+      <label>Month<input class="btn" style="width:100%" id="bMonth" value="${esc(b.month)}"></label>
+      <div style="display:flex;gap:10px"><label style="flex:1">Amount<input class="btn" style="width:100%" id="bAmt" value="${esc(b.amount)}"></label>
+      <label style="flex:1">Due date<input class="btn" style="width:100%" type="date" id="bDue" value="${esc(b.due||'')}"></label></div>
+      <button class="btn primary" onclick="billSave()">Save</button></div></div>
+    <div class="card"><h2>Start new month</h2><p class="sub">Saves this month to history, everyone back to unpaid.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><input class="btn" id="nMonth" placeholder="e.g. January 2027">
+      <input class="btn" id="nAmt" value="${esc(b.amount)}" style="width:110px"><button class="btn" onclick="billNewMonth()">Start</button></div></div>
+    <div class="card"><h2>Members</h2><textarea id="bNames" style="width:100%;min-height:150px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px">${b.members.map(m=>esc(m.name)).join("\n")}</textarea>
+      <div style="margin-top:8px"><button class="btn primary" onclick="billMembers()">Save members</button></div></div>
+    <div class="card"><h2>Change password</h2><div style="display:grid;gap:10px;max-width:420px">
+      <select class="btn" id="pwAcc"><option value="wifi">WIFI</option><option value="sudhan">Sudhan</option></select>
+      <input class="btn" type="password" id="pwCur" placeholder="Your admin password">
+      <input class="btn" type="password" id="pwNew" placeholder="New password (min 6)">
+      <button class="btn primary" onclick="billPw()">Change password</button></div></div>`;
+  }
+  $("#main").innerHTML=`<h1>WiFi Bill</h1><p class="sub">${esc(b.month)} · ${esc(b.amount)} OMR each</p>
+    <div class="bill-head"><div class="ring" style="--p:${pct}"><span>${pct}%</span></div>
+      <div><div class="bstats"><span class="bchip">✅ ${p} paid</span><span class="bchip">⏳ ${n-p} pending</span>
+      ${due?`<span class="bchip ${due[0]}">${esc(due[1])}</span>`:""}</div></div></div>
+    ${bar}<div>${rows}</div>${admintools}`;
+}
+function billPay(i){ const m=billData.members[i]; pickMethod(m.name,billData.amount,billData.month, mth=>billAct('/api/bill/pay',{i,method:mth})); }
+async function billAct(url,body){ try{ billData=await api(url,{method:"POST",body:JSON.stringify(body)}); render(true); toast("Done"); }catch(e){ toast(e.message); } }
+async function billSave(){ try{ await api("/api/bill/save",{method:"POST",body:JSON.stringify({month:$("#bMonth").value,amount:$("#bAmt").value,due:$("#bDue").value})}); render(true); toast("Saved"); }catch(e){ toast(e.message); } }
+async function billNewMonth(){ const mo=$("#nMonth").value.trim(); if(!mo) return toast("Enter month"); confirmBox(`Start <b>${esc(mo)}</b>? Everyone becomes unpaid.`, async()=>{ try{ await api("/api/bill/newmonth",{method:"POST",body:JSON.stringify({month:mo,amount:$("#nAmt").value,due:""})}); render(true); toast("New month started"); }catch(e){ toast(e.message); } }); }
+async function billMembers(){ try{ await api("/api/bill/members",{method:"POST",body:JSON.stringify({names:$("#bNames").value})}); render(true); toast("Members saved"); }catch(e){ toast(e.message); } }
+async function billPw(){ try{ await api("/api/bill/password",{method:"POST",body:JSON.stringify({account:$("#pwAcc").value,current:$("#pwCur").value,new:$("#pwNew").value})}); $("#pwCur").value=$("#pwNew").value=""; toast("Password changed"); }catch(e){ toast(e.message); } }
+
+function billLink(){ return location.origin+"/"; }
+function billText(kind){
+  const b=billData, p=b.members.filter(m=>m.paid).length;
+  if(kind==="remind"){ const un=b.members.filter(m=>!m.paid);
+    let t=`*⏰ WiFi Bill Reminder – ${b.month}*\nAmount: ${b.amount} OMR each\n\nStill pending (${un.length}):\n`;
+    un.forEach((m,i)=>t+=`${i+1}. ${m.name}\n`); return t+`\nPay here:\n${billLink()}\n`; }
+  let t=`*📶 WiFi Bill – ${b.month}*\nAmount: ${b.amount} OMR each\n\n`;
+  b.members.forEach((m,i)=>t+=`${i+1}. ${m.name} – ${m.paid?"✅ Paid":"❌ Unpaid"}\n`);
+  return t+`\nPaid: ${p}/${b.members.length} | Pending: ${b.members.length-p}\n\nUpdate here:\n${billLink()}\n`;
+}
+function billShare(kind){
+  const t=billText(kind==="remind"?"remind":"status");
+  if(kind==="copy"){ navigator.clipboard.writeText(t).then(()=>toast("Copied")).catch(()=>toast("Copy failed")); return; }
+  const u=encodeURIComponent(t);
+  if(/Android|iPhone|iPad/i.test(navigator.userAgent)) location.href="whatsapp://send?text="+u;
+  else window.open("https://web.whatsapp.com/send?text="+u,"_blank");
+}
+
+/* ---------- guard ---------- */
+let guardData=null, guardDevs=[], pickName="";
+async function guardView(){
+  try{ guardData=await api("/api/bill/guard"); }catch(e){ $("#main").innerHTML=`<p class="sub">${esc(e.message)}</p>`; return; }
+  try{ guardDevs=await api("/api/bill/devices"); }catch(e){ guardDevs=[]; }
+  const g=guardData;
+  const rows=g.rows.map(r=>`<tr><td>${esc(r.name)}</td>
+    <td>${r.verified?"✓✓ Verified":r.paid?"Paid":"Unpaid"}</td>
+    <td style="font-family:monospace;font-size:12px;color:var(--muted)">${r.macs.length?r.macs.join("<br>"):"—"}</td>
+    <td class="sp-${r.status}">${r.status.toUpperCase()}</td>
+    <td><button class="btn" onclick="guardPick('${esc(r.name)}')">Assign</button></td></tr>`).join("");
+  $("#main").innerHTML=`<h1>Bill Guard</h1><p class="sub">Blocks internet for unverified members after the chosen day. Resumes when you verify.</p>
+    <div class="card"><h2>Settings</h2>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <label>Block from day <input class="btn" id="gDay" type="number" min="1" max="28" value="${g.block_day}" style="width:70px"></label>
+        <label><input type="checkbox" id="gEn" ${g.enabled?"checked":""}> Enforcement on</label>
+        <button class="btn primary" onclick="guardSave()">Save</button>
+        <span class="sub">${g.can_block?"Blocking ready":"Blocking unavailable: "+esc(g.block_reason||"")}</span>
+      </div>
+      <p class="sub" style="margin-top:8px">${g.active?`Active now (day ${g.today} ≥ ${g.block_day})`:`Holds until day ${g.block_day}`} · ${g.enabled?"enforcing":"not enforcing (decision only)"}</p>
+    </div>
+    <div class="card" style="max-width:none"><h2>Members &amp; devices</h2>
+      <table><thead><tr><th>Name</th><th>Bill</th><th>Devices</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="card" id="pickCard" style="display:none"><h2>Assign devices to <span id="pickWho"></span></h2>
+      <textarea id="pickMacs" style="width:100%;min-height:50px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"></textarea>
+      <div style="margin:8px 0"><button class="btn primary" onclick="guardSaveMap()">Save</button></div>
+      <div id="pickDevs"></div></div>`;
+  if(pickName) renderPick();
+}
+async function guardSave(){ try{ await api("/api/bill/guard",{method:"POST",body:JSON.stringify({block_day:+$("#gDay").value,enabled:$("#gEn").checked})}); render(true); toast("Saved"); }catch(e){ toast(e.message); } }
+function guardPick(name){ pickName=name; render(true); }
+function renderPick(){
+  const c=$("#pickCard"); if(!c) return; c.style.display="block"; $("#pickWho").textContent=pickName;
+  $("#pickMacs").value=(guardData.map[pickName]||[]).join(", ");
+  $("#pickDevs").innerHTML=guardDevs.length?guardDevs.map(d=>{
+    const chosen=$("#pickMacs").value.toUpperCase().includes((d.mac||"").toUpperCase());
+    let owner=""; for(const nm in guardData.map){ if(nm!==pickName && (guardData.map[nm]||[]).map(x=>x.toUpperCase()).includes((d.mac||"").toUpperCase())) owner=nm; }
+    return `<div onclick="guardToggle('${esc(d.mac)}')" style="cursor:pointer;display:flex;justify-content:space-between;padding:8px 10px;margin-bottom:6px;border-radius:8px;border:1px solid ${chosen?'var(--sel)':'var(--line)'};background:${chosen?'var(--panel2)':'var(--panel)'}">
+      <span>${chosen?"☑":"☐"} <b>${esc(d.name||"Device")}</b>${owner?` <span class="sp-unmapped">→ ${esc(owner)}</span>`:""}<br><span style="font-family:monospace;font-size:12px;color:var(--muted)">${esc(d.mac)} · ${esc(d.ip)} · ${d.online?"online":"offline"}</span></span></div>`;
+  }).join(""):'<p class="sub">No devices seen yet.</p>';
+}
+function guardToggle(mac){ let l=$("#pickMacs").value.split(/[\s,]+/).filter(Boolean); const up=mac.toUpperCase();
+  if(l.map(x=>x.toUpperCase()).includes(up)) l=l.filter(x=>x.toUpperCase()!==up); else l.push(mac);
+  $("#pickMacs").value=l.join(", "); renderPick(); }
+async function guardSaveMap(){ const macs=$("#pickMacs").value.split(/[\s,]+/).filter(Boolean);
+  try{ guardData.map=await api("/api/bill/map",{method:"POST",body:JSON.stringify({name:pickName,macs})}); toast("Saved"); render(true); }catch(e){ toast(e.message); } }
+
+boot();
+</script>
+</body>
+</html>
